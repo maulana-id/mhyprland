@@ -1,84 +1,133 @@
-# Ascent — a full Hyprland desktop
+# Ascent
 
-Hyprland desktop configuration for Waybar, kitty, hyprlock, dunst, hyprpaper, and Hyprlauncher. A shared theme engine applies palettes across the desktop; the GTK Control Center manages themes, wallpapers, and layout options.
+**A polished, theme-aware Hyprland desktop for Wayland.**
 
-![Hypr Control Center](hypr/assets/screenshot-themes.png)
+Ascent combines Hyprland, Waybar, Kitty, Hyprlock, Dunst, Hyprpaper, and Hyprlauncher with a shared palette system. The Hypr Control Center lets you change themes, wallpapers, bar layouts, desktop effects, keybinds, application themes, and login settings from one place. A searchable emoji picker is one shortcut away, and the Waybar includes weather, notification history and system controls.
 
-## Install
+![Ascent desktop](hypr/assets/screenshot-desktop.png)
 
-Clone this repository to `~/.config`, then run the bootstrap script:
+## Demo
+
+### 1. Choose a theme
+
+Open the Control Center or cycle themes with the keyboard:
 
 ```bash
-git clone <repo-url> ~/.config
-~/.config/hypr/scripts/bootstrap
-~/.config/hypr/scripts/hypr-control-center
+hypr-control-center --tab theme
+# SUPER + ALT + T cycles themes
+# SUPER + SHIFT + T opens Theme controls
 ```
 
-Requires Hyprland 0.55+ with the Lua config provider, Python 3.11+ with PyGObject, Nerd Fonts, and the desktop tools used by the configuration: Waybar, kitty, hyprlock, hypridle, hyprlauncher, hyprshutdown, hyprsunset, hyprpolkitagent, dunst, grim, slurp, wl-clipboard, cliphist, brightnessctl, playerctl, btop, cava, ImageMagick, hyprpaper, and hyprpicker. Bootstrap checks dependencies and installs local extras when possible.
+![Hypr Control Center themes](hypr/assets/screenshot-themes.png)
 
-On Debian, install the system packages with:
+### 2. Set a wallpaper
+
+Choose a single image or start a slideshow:
 
 ```bash
+wallpaper-set ~/Pictures/Wallpapers/image.png
+wallpaper-set --random
+wallpaper-set --directory ~/Pictures/Wallpapers
+```
+
+![Wallpaper picker](hypr/assets/screenshot-wallpaper.png)
+
+### 3. Arrange the desktop
+
+Use the Control Center to change gaps, borders, rounding, blur, animations, shadows, and Waybar layout. Changes are rendered into the active configuration.
+
+![Desktop controls](hypr/assets/screenshot-desktop.png)
+
+### 4. Quick desktop controls
+
+The desktop menu provides theme cycling, wallpaper selection, Waybar layouts, screenshots, locking, notifications, and power actions.
+
+![Desktop control menu](hypr/assets/screenshot-control-menu.png)
+
+The Control Center also has **Login** and **Apps** pages for SDDM/autologin and for
+matching GTK/Eclipse application themes to the desktop palette.
+
+## Screenshots
+
+| Desktop and shell | Applications and services |
+|:---:|:---:|
+| ![Waybar](hypr/assets/screenshot-waybar.png) | ![Kitty terminal](hypr/assets/screenshot-kitty.png) |
+| Waybar with weather, notifications, controls and live resources | Kitty terminal |
+| ![Hyprlauncher](hypr/assets/screenshot-hyprlauncher.png) | ![Dunst notifications](hypr/assets/screenshot-dunst.png) |
+| Application launcher | Notification style |
+| ![System resources](hypr/assets/screenshot-resources.png) | ![Power confirmation](hypr/assets/screenshot-power-confirm.png) |
+| System resource widget | Power confirmation |
+| ![SDDM greeter](hypr/assets/screenshot-sddm.png) | ![Control Center themes](hypr/assets/screenshot-themes.png) |
+| Themed SDDM login greeter | Control Center themes |
+| ![Login controls](hypr/assets/screenshot-login.png) | ![Application themes](hypr/assets/screenshot-apps.png) |
+| SDDM login, autologin and on-screen keyboard | GTK and Eclipse application themes |
+
+### Emoji picker
+
+`SUPER + SHIFT + E` opens a searchable Unicode emoji picker. Click an emoji or press
+Enter to copy it to the clipboard; Esc closes the picker.
+
+![Emoji picker](hypr/assets/screenshot-emoji.png)
+
+## Requirements
+
+- A recent Hyprland build (0.55 or newer) with Lua configuration support
+- Python 3.11 or newer with PyGObject/GTK 3
+- A Nerd Font
+- Waybar, Kitty, Hyprlock, Hypridle, Hyprlauncher, Hyprshutdown, Hyprsunset, Hyprpolkitagent
+- Dunst, grim, slurp, wl-clipboard, cliphist
+- brightnessctl, playerctl, btop, cava
+- ImageMagick, hyprpaper, hyprpicker
+
+## Installation
+
+The repository is designed to live at `~/.config`.
+
+```bash
+# Back up an existing configuration first.
+mv ~/.config ~/.config.backup
+
+git clone https://github.com/maulana-id/mhyprland.git ~/.config
+~/.config/hypr/scripts/bootstrap
+```
+
+Bootstrap is safe to rerun. It installs Nerd Fonts, prepares the default wallpaper, renders theme files, installs missing local extras when possible, and starts the desktop services.
+
+On Debian, the main system packages can be installed with:
+
+```bash
+sudo apt update
 sudo apt install hyprland waybar kitty hyprlock hypridle hyprlauncher hyprshutdown \
   hyprsunset hyprpolkitagent dunst grim slurp wl-clipboard cliphist brightnessctl \
   playerctl btop cava imagemagick python3-gi hyprpaper hyprpicker
 ```
 
-## Commands
-
-Put the helper commands in `~/.local/bin` once:
+Install helper commands into `~/.local/bin`:
 
 ```bash
 ~/.config/hypr/scripts/install-cli
 ```
 
-After that, these short commands work:
+Then open Hyprland and start the Control Center:
 
 ```bash
-theme-switch list
-theme-switch set nord
-theme-switch next
-theme-switch apply
-theme-switch option blur on
-
-wallpaper-set ~/Pictures/Wallpapers/image.png
-wallpaper-set --random
-wallpaper-set --directory ~/Pictures/Wallpapers
-
-waybar-mode --layout compact --position bottom
-waybar-mode --list
-
-hypr-control-center --tab theme
+hypr-control-center
 ```
-
-The Control Center also has wallpaper, bar, desktop, login, and keybind tabs.
-
-`SUPER + SHIFT + E` opens a quick emoji picker; click an emoji or press Enter to copy it to the clipboard. `SUPER + SHIFT + T` opens it; `SUPER + ALT + T` changes the theme.
 
 ## Login
 
-This machine currently boots to `tty1`; there is no display manager installed. The `sddm`
-package is removed (`rc`), `/usr/bin/sddm` does not exist, and the old `sddm.service` init
-script is just a no-op. Login is a normal getty/bash login, then `start-hyprland` is run
-manually.
+### Start Hyprland from TTY
 
-### Auto-login straight into Hyprland (no display manager)
-
-The simplest setup is to keep the TTY and skip a display manager entirely:
+For a terminal login with no display manager:
 
 ```bash
 sudo ~/.config/hypr/scripts/setup-autologin
 sudo reboot
 ```
 
-That script writes a `getty@tty1` autologin drop-in and adds a marked block to
-`~/.bash_profile` that execs `/usr/bin/start-hyprland` on tty1. To undo it, remove
-`/etc/systemd/system/getty@tty1.service.d/autologin.conf`, run `systemctl daemon-reload`,
-and delete the `>>> hypr-autologin >>>` block from `~/.bash_profile`.
+This configures tty1 autologin and starts Hyprland from `~/.bash_profile`. To undo the setup, remove `/etc/systemd/system/getty@tty1.service.d/autologin.conf`, reload systemd, and remove the `>>> hypr-autologin >>>` block from `~/.bash_profile`.
 
-### Themed SDDM (graphical greeter + auto-login)
-
-If you want a graphical login manager, install SDDM and the tracked Ascent theme:
+### Use the themed SDDM greeter
 
 ```bash
 sudo apt update
@@ -87,74 +136,139 @@ sudo ~/.config/hypr/scripts/install-sddm
 sudo reboot
 ```
 
-`install-sddm`:
+The SDDM installer copies the tracked Ascent theme, configures the current wallpaper, and enables SDDM. After changing themes or wallpapers, rerun:
 
-- copies the QML theme from `hypr/sddm/themes/ascent/` to `/usr/share/sddm/themes/ascent/`
-- copies the current wallpaper as the theme background
-- writes `/etc/sddm.conf.d/10-autologin.conf` for `Session=hyprland`
-- writes `/etc/sddm.conf.d/20-theme.conf`
-- writes `/etc/sddm.conf.d/30-input-method.conf` with `InputMethod=compose`, disabling SDDM's
-  default full-screen Qt virtual keyboard while keeping dead-key support
-- removes the tty autologin path
-- enables SDDM; it does **not** restart it, so the current session stays alive
+```bash
+theme-switch apply
+sudo ~/.config/hypr/scripts/install-sddm
+```
 
-The greeter is visible on logout; auto-login still takes you straight to Hyprland.
+## Essential commands
 
-The Control Center has a **Login** page for SDDM status, autologin and the on-screen
-keyboard. Root actions go through `pkexec` and `hypr/scripts/sddm-config`; nothing is
-restarted until you log out or reboot.
-Theme colors live in the generated `theme.conf`/`theme.js`; rerun
-`theme-switch apply` and `install-sddm` after changing themes or wallpaper.
+### Themes
 
-The QML entry point is `hypr/sddm/themes/ascent/Main.qml` and is linted with Qt 6
-`qmllint`. The theme needs the Qt Quick Controls/Window QML modules above.
+```bash
+theme-switch list
+theme-switch set nord
+theme-switch next
+theme-switch prev
+theme-switch apply
+theme-switch status --pretty
+theme-switch option blur on
+```
 
-The theme metadata is intentionally `QtVersion=6`; without that SDDM falls back to its embedded white theme because it looks for the Qt 5 greeter binary (`sddm-greeter`) instead of `sddm-greeter-qt6`.
+Available appearance options are `blur`, `animations`, `shadow`, `rounding`, `gaps_in`, `gaps_out`, and `border_size`.
 
-![Ascent SDDM greeter](hypr/assets/screenshot-sddm.png)
+### Wallpapers
 
-## Applications
+```bash
+wallpaper-set ~/Pictures/Wallpapers/image.png
+wallpaper-set --random
+wallpaper-set --directory ~/Pictures/Wallpapers
+wallpaper-set --fit contain ~/Pictures/Wallpapers/image.png
+wallpaper-set --list
+```
 
-Hyprland's palette does not propagate into GTK/Qt apps. The Control Center **Apps**
-page controls the GTK theme and the STM32CubeIDE Eclipse theme. Eclipse Light plus
-an Adwaita Dark GTK chrome is what made the Project Explorer text white-on-white;
-select **Dark IDE theme**, then close and reopen STM32CubeIDE.
+### Waybar
 
-## Session environment
+```bash
+waybar-mode --list
+waybar-mode --layout compact --position top
+waybar-mode --layout minimal --position bottom
+```
 
-`hyprland.lua` exports the complete session environment to D-Bus and systemd at startup
-(`dbus-update-activation-environment --systemd --all` plus an explicit
-`systemctl --user import-environment`). This matters for X11/XWayland apps launched through
-portals, desktop files or systemd: they need `DISPLAY`, `WAYLAND_DISPLAY`,
-`HYPRLAND_INSTANCE_SIGNATURE`, `XDG_SESSION_TYPE` and `XDG_CURRENT_DESKTOP`.
+### Control Center
 
-Do not start `hypridle` directly when `hypridle.service` is enabled. Two idle
-daemons both run the brightness listener; the second saves the already-dimmed
-value (10) over the real previous brightness, so `brightnessctl -r` restores 10
-instead of your previous level. Hyprland now relies on the systemd service only.
+```bash
+hypr-control-center --tab theme
+hypr-control-center --tab wallpaper
+hypr-control-center --tab bar
+hypr-control-center --tab desktop
+hypr-control-center --tab keybinds
+hypr-control-center --tab login
+hypr-control-center --tab apps
+```
 
-X11 apps do not have Hyprland workspaces themselves. They map a window to the active
-workspace when the window is created. Long-running tray apps keep opening new windows on
-the workspace where their process first mapped; use a window rule to pin those to a fixed
-workspace, or start them after switching to the workspace you want.
+## Keyboard shortcuts
 
-## Customize
+| Shortcut | Action |
+|---|---|
+| `SUPER + Enter` | Open Kitty |
+| `SUPER + E` | Open Dolphin |
+| `SUPER + R` | Open Hyprlauncher |
+| `SUPER + C` | Close the active window |
+| `SUPER + V` | Toggle floating |
+| `SUPER + L` | Lock the screen |
+| `SUPER + 1`–`0` | Switch workspace |
+| `SUPER + Shift + 1`–`0` | Move window to workspace |
+| `SUPER + Arrow keys` | Move window focus |
+| `SUPER + S` | Toggle the scratchpad workspace |
+| `SUPER + Shift + S` | Move a window to the scratchpad |
+| `SUPER + Shift + T` | Open Theme controls |
+| `SUPER + Shift + W` | Open Wallpaper controls |
+| `SUPER + Alt + T` | Cycle themes |
+| `SUPER + Alt + B` | Open Waybar layout controls |
+| `SUPER + Shift + E` | Open emoji picker |
+| `SUPER + Shift + P` | Pick a colour |
+| `SUPER + Shift + S` | Screenshot a region to the clipboard |
+| `Print` | Screenshot a region |
+| `SUPER + Print` | Screenshot a region to the clipboard |
+| `SUPER + Shift + N` | Pause notifications |
+| `SUPER + Shift + R` | Reload Hyprland |
 
-- Themes: `hypr/themes/*.toml`
-- Templates: `hypr/templates/`
-- Waybar layouts: `waybar/presets/`
-- Wallpapers: `~/Pictures/Wallpapers/`
+## Customization
 
-Run `theme-switch apply` to regenerate the app palettes from the current theme. Generated configuration files are tracked so a fresh clone works immediately.
+- **Themes:** `hypr/themes/*.toml`
+- **Theme templates:** `hypr/templates/`
+- **Waybar presets:** `waybar/presets/`
+- **Hyprland config:** `hypr/hyprland.lua`
+- **Wallpapers:** `~/Pictures/Wallpapers/`
 
-Machine-local customization state lives in `hypr/theme-state.local.json` and `waybar/cava-state.json`; both are gitignored. Paths are written with `~/` so generated configs stay portable. Delete the local state to fall back to the defaults in [theme_engine.py](hypr/scripts/theme_engine.py).
+Machine-specific state is stored separately from tracked configuration:
 
-## Repository
+- `hypr/theme-state.local.json`
+- `waybar/cava-state.json`
 
-This repository lives at `~/.config`. `.gitignore` allows only `hypr/`, `waybar/`, `kitty/`, `dunst/`, `README.md`, and `.gitignore`; other desktop and application data stays out of Git. Check `git status` before committing.
+Delete these files to restore default theme and Waybar state. Run `theme-switch apply` after editing tracked theme templates or theme files.
 
-Waybar logs are in `~/.cache/waybar.log`; the IPC shim log is `~/.cache/waybar-ipc-proxy.log`. Start Waybar through `~/.config/waybar/scripts/start-waybar` so workspace actions use the Hyprland IPC shim.
+## Troubleshooting
 
-The shim also mirrors the real instance's `.hyprpaper.sock`, `.hyprsunset.sock` and event socket into the proxy directory (and refreshes them every couple of seconds). That is what allows tools launched from Waybar — the Hyprsunset slider, scroll-to-adjust gamma, and the wallpaper picker — to talk to hyprsunset/hyprpaper while Waybar is using the proxy signature. The proxy directory includes the Hyprland session token, so a new login never reuses the previous session's dead proxy (which used to break the Waybar power/hyprshutdown button).
+### Waybar is not updating or responding
 
-Do not enable `waybar.service`: it starts a second bare Waybar without the IPC shim. This setup starts Waybar only from `hyprland.lua` via `start-waybar`; the user service is masked and its original file is kept as `~/.config/systemd/user/waybar.service.disabled`.
+Start Waybar with the repository launcher:
+
+```bash
+~/.config/waybar/scripts/start-waybar
+```
+
+Do not enable `waybar.service`; it starts a bare Waybar process instead of the Hyprland IPC-compatible launcher used by this configuration.
+
+### Waybar or Hyprpaper logs
+
+```bash
+tail -f ~/.cache/waybar.log
+tail -f ~/.cache/waybar-ipc-proxy.log
+```
+
+### Hypridle brightness restoration
+
+Use the enabled user service instead of starting `hypridle` manually. Running two idle daemons can overwrite the saved brightness level.
+
+### Reapply generated configuration
+
+```bash
+theme-switch apply
+~/.config/waybar/scripts/start-waybar
+```
+
+Reload Hyprland with `SUPER + Shift + R`.
+
+## Repository layout
+
+```text
+hypr/       Hyprland, lock, wallpaper, launcher, idle, and theme configuration
+waybar/     Waybar configuration, presets, and launcher scripts
+kitty/      Kitty terminal configuration
+dunst/      Dunst notification configuration
+README.md   Project documentation
+```
