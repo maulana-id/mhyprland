@@ -2,18 +2,18 @@
 -- Palette source: hypr/themes/ascent.toml
 hl.config({
     general = {
-        gaps_in = 2,
-        gaps_out = 5,
-        border_size = 2,
+        gaps_in = 4,
+        gaps_out = 4,
+        border_size = 1,
         col = {
             active_border = "rgba(df6124ee)",
             inactive_border = "rgba(41486888)",
         },
     },
     decoration = {
-        rounding = 8,
-        active_opacity = 1.0,
-        inactive_opacity = 1.0,
+        rounding = 0,
+        active_opacity = 1.00,
+        inactive_opacity = 1.00,
         shadow = {
             enabled = true,
             range = 12,
@@ -22,7 +22,7 @@ hl.config({
         },
         blur = {
             enabled = true,
-            size = 6,
+            size = 5,
             passes = 2,
             vibrancy = 0.1696,
         },

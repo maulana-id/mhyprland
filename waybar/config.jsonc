@@ -50,12 +50,12 @@
     "on-scroll-down": "hyprctl hyprsunset gamma -5"
   },
   "custom/power": {
-    "format": "\udb82\ude48",
+    "format": "\u23fb",
     "tooltip-format": "Logout menu\nAsks for confirmation first",
     "on-click": "$HOME/.config/waybar/scripts/power-menu"
   },
   "custom/weather": {
-    "format": "{}°",
+    "format": "{}\u00b0",
     "tooltip": true,
     "interval": 900,
     "signal": 9,
@@ -261,8 +261,8 @@
   "gtk-layer-shell": true,
   "reload_style_on_change": true,
   "width": 620,
-  "height": 38,
-  "spacing": 4,
+  "height": 35,
+  "spacing": 1,
   "margin-top": 0,
   "margin-bottom": 0,
   "modules-left": [
@@ -275,7 +275,9 @@
     "bluetooth",
     "network"
   ],
-  "modules-center": [],
+  "modules-center": [
+    "custom/cava"
+  ],
   "modules-right": [
     "custom/hyprsunset",
     "backlight",

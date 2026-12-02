@@ -4,6 +4,7 @@
  */
 
 @import url("colors.css");
+@import url("appearance.css");
 
 * {
   font-family: "JetBrainsMono Nerd Font", "Symbols Nerd Font", "Noto Sans", sans-serif;

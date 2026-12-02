@@ -15,7 +15,7 @@ Open the Control Center or cycle themes with the keyboard:
 ```bash
 hypr-control-center --tab theme
 # SUPER + ALT + T cycles themes
-# SUPER + SHIFT + T opens Theme controls
+# SUPER + SHIFT + T opens Desktop look & feel controls
 ```
 
 ![Hypr Control Center themes](hypr/assets/screenshot-themes.png)
@@ -34,7 +34,7 @@ wallpaper-set --directory ~/Pictures/Wallpapers
 
 ### 3. Arrange the desktop
 
-Use the Control Center to change gaps, borders, rounding, blur, animations, shadows, and Waybar layout. Changes are rendered into the active configuration.
+Use the Control Center to change gaps, borders, rounding, opacity, blur quality, animations, shadows, and Waybar appearance. Changes are rendered into the active configuration; Waybar restarts automatically when its geometry or presentation settings change.
 
 ![Desktop controls](hypr/assets/screenshot-desktop.png)
 
@@ -157,7 +157,29 @@ theme-switch status --pretty
 theme-switch option blur on
 ```
 
-Available appearance options are `blur`, `animations`, `shadow`, `rounding`, `gaps_in`, `gaps_out`, and `border_size`.
+The Desktop page also controls active and inactive opacity, blur size and passes, plus Waybar opacity, height, vertical width, spacing, font size, module gaps and padding, and outline. Window rounding drives the Waybar shell corners and restarts Waybar when changed. Its **Reset to defaults** button restores the page’s compositor and Waybar appearance settings in one apply.
+
+The `theme-switch option` command accepts the compositor, Waybar, and Cava settings, for example:
+
+```bash
+theme-switch option rounding 12
+theme-switch option bar_font_size 15
+theme-switch option inactive_opacity 85
+```
+
+### What reloads when settings change
+
+| Change | Apply behavior |
+|---|---|
+| Window geometry, opacity, blur, animations | Hyprland reloads the generated config |
+| Rounding, shadows, or Waybar appearance | Waybar restarts automatically when it is running |
+| Theme palette | Waybar style, Kitty, Dunst, and Hyprland reload; Kitty/Dunst reload only when running |
+| Hyprlock or Hyprtoolkit palette | New launches read the generated config; restart an already-open app |
+| Waybar layout or position | Waybar restarts with the selected preset |
+| Wallpaper or slideshow | Hyprpaper restarts with the generated wallpaper config |
+| Cava or weather settings | The running Waybar module is signaled to refresh |
+| GTK or Eclipse theme | GTK updates new windows; Eclipse may need to restart |
+| SDDM theme files | Applied at the next greeter start; use the Login page to install the updated greeter theme |
 
 ### Wallpapers
 
@@ -181,9 +203,9 @@ waybar-mode --layout minimal --position bottom
 
 ```bash
 hypr-control-center --tab theme
+hypr-control-center --tab desktop
 hypr-control-center --tab wallpaper
 hypr-control-center --tab bar
-hypr-control-center --tab desktop
 hypr-control-center --tab keybinds
 hypr-control-center --tab login
 hypr-control-center --tab apps
@@ -204,7 +226,8 @@ hypr-control-center --tab apps
 | `SUPER + Arrow keys` | Move window focus |
 | `SUPER + S` | Toggle the scratchpad workspace |
 | `SUPER + Shift + S` | Move a window to the scratchpad |
-| `SUPER + Shift + T` | Open Theme controls |
+| `SUPER + Shift + T` | Open Desktop look & feel controls |
+| `Left-click + drag PiP` | Move a browser Picture-in-Picture window |
 | `SUPER + Shift + W` | Open Wallpaper controls |
 | `SUPER + Alt + T` | Cycle themes |
 | `SUPER + Alt + B` | Open Waybar layout controls |
@@ -262,6 +285,8 @@ theme-switch apply
 ```
 
 Reload Hyprland with `SUPER + Shift + R`.
+
+Browser Picture-in-Picture windows stay opaque and undimmed when unfocused. Drag one with the left mouse button; ordinary clicks on other windows continue to work normally.
 
 ## Repository layout
 

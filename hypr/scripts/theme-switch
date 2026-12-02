@@ -6,7 +6,7 @@ Examples:
     theme-switch list            # list themes
     theme-switch set nord        # apply a theme everywhere
     theme-switch next            # cycle themes
-    theme-switch option blur on  # persist a Hyprland look-and-feel toggle
+    theme-switch option blur on  # persist an appearance setting
     theme-switch apply           # re-render files from the current state
 """
 
@@ -44,8 +44,7 @@ def main() -> int:
     set_p.add_argument("--fit", choices=sorted(engine.FIT_MODES), help="wallpaper fit mode")
 
     opt_p = sub.add_parser("option", help="change a persisted look-and-feel option")
-    opt_p.add_argument("key", choices=["blur", "animations", "shadow", "rounding",
-                                       "gaps_in", "gaps_out", "border_size"])
+    opt_p.add_argument("key", choices=engine.option_keys())
     opt_p.add_argument("value")
 
     status_p = sub.add_parser("status", help="print JSON status")
