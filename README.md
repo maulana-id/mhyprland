@@ -239,6 +239,10 @@ hypr-control-center --tab apps
 | `SUPER + Shift + N` | Pause notifications |
 | `SUPER + Shift + R` | Reload Hyprland |
 
+## Battery alerts
+
+While discharging, the Waybar battery indicator pulses gold below 20% and switches to a faster red blink at 5%. At 5% or lower, Ascent sends a high-urgency Dunst notification once; it can notify again after charging or recovering above 5%. The hidden Waybar monitor checks every 30 seconds.
+
 ## Customization
 
 - **Themes:** `hypr/themes/*.toml`

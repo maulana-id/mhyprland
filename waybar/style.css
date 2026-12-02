@@ -248,14 +248,29 @@ button {
 #battery.warning {
   color: @gold;
 }
+#battery.warning:not(.charging) {
+  background: alpha(@gold, 0.20);
+  animation-name: battery-warning-blink;
+  animation-duration: 2s;
+  animation-timing-function: steps(2);
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
 #battery.critical:not(.charging) {
   background: @red;
   color: @on_accent;
   animation-name: battery-blink;
-  animation-duration: 0.9s;
+  animation-duration: 0.55s;
   animation-timing-function: steps(12);
   animation-iteration-count: infinite;
   animation-direction: alternate;
+}
+
+@keyframes battery-warning-blink {
+  to {
+    background: alpha(@gold, 0.55);
+    color: @on_accent;
+  }
 }
 
 @keyframes battery-blink {
@@ -263,6 +278,12 @@ button {
     background: alpha(@red, 0.35);
     color: @fg;
   }
+}
+
+#custom-battery-alert {
+  margin: 0;
+  padding: 0;
+  background: transparent;
 }
 
 #tray {

@@ -23,6 +23,7 @@
     "custom/notifications",
     "clock",
     "battery",
+    "custom/battery-alert",
     "custom/power"
   ]
 }

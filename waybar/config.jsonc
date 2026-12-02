@@ -165,8 +165,14 @@
     "interval": 5,
     "states": {
       "warning": 20,
-      "critical": 10
+      "critical": 5
     }
+  },
+  "custom/battery-alert": {
+    "exec": "python3 $HOME/.config/waybar/scripts/battery-alert.py",
+    "return-type": "json",
+    "format": "{text}",
+    "interval": 30
   },
   "clock": {
     "format": "{:%a %d %b  %H:%M}",
@@ -287,6 +293,7 @@
     "custom/weather",
     "clock",
     "battery",
+    "custom/battery-alert",
     "custom/power"
   ]
 }

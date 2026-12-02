@@ -17,6 +17,7 @@
   ],
   "modules-right": [
     "custom/notifications",
-    "battery"
+    "battery",
+    "custom/battery-alert"
   ]
 }
