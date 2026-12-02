@@ -28,6 +28,12 @@ hl.monitor({
 	scale = "1",
 })
 
+-- hl.monitor({
+-- 	output = "",
+-- 	mode = "1920x1080@60",
+-- 	position = "auto",
+-- 	scale = "1.33",
+-- })
 ---------------------
 ---- MY PROGRAMS ----
 ---------------------
@@ -63,30 +69,34 @@ local menu = "hyprlauncher"
 -- end)
 
 hl.on("hyprland.start", function()
-    -- 1. Explicitly export Hyprland desktop identity
-    hl.exec_cmd("dbus-update-activation-environment --systemd --all")
-    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP DESKTOP_SESSION HYPRLAND_INSTANCE_SIGNATURE XDG_RUNTIME_DIR")
+	-- 1. Explicitly export Hyprland desktop identity
+	hl.exec_cmd("dbus-update-activation-environment --systemd --all")
+	hl.exec_cmd(
+		"systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP DESKTOP_SESSION HYPRLAND_INSTANCE_SIGNATURE XDG_RUNTIME_DIR"
+	)
 
-    -- 2. Signal systemd that the graphical session is active
-    hl.exec_cmd("systemctl --user start hyprland-session.target")
+	-- 2. Signal systemd that the graphical session is active
+	hl.exec_cmd("systemctl --user start hyprland-session.target")
 
-    -- 3. Start your apps
-    -- hl.exec_cmd("systemctl --user start hyprpolkitagent")
-    hl.exec_cmd("/usr/libexec/hyprpolkitagent &")
-    hl.exec_cmd("$HOME/.config/waybar/scripts/start-waybar")
-    hl.exec_cmd("dunst")
+	-- 3. Start your apps
+	-- hl.exec_cmd("systemctl --user start hyprpolkitagent")
+	hl.exec_cmd("/usr/libexec/hyprpolkitagent &")
+	hl.exec_cmd("$HOME/.config/waybar/scripts/start-waybar")
+	hl.exec_cmd("dunst")
 	hl.exec_cmd("systemctl --user start hyprsunset.service")
-    -- hyprpaper is installed to ~/.local/bin when the system package is unavailable
-    hl.exec_cmd("sh -c 'command -v hyprpaper >/dev/null 2>&1 && exec hyprpaper; [ -x \"$HOME/.local/bin/hyprpaper\" ] && exec \"$HOME/.local/bin/hyprpaper\"'")
-    hl.exec_cmd("wl-paste --type text --watch cliphist store")
-    hl.exec_cmd("wl-paste --type image --watch cliphist store")
-    -- ... (rest of your apps)
+	-- hyprpaper is installed to ~/.local/bin when the system package is unavailable
+	hl.exec_cmd(
+		'sh -c \'command -v hyprpaper >/dev/null 2>&1 && exec hyprpaper; [ -x "$HOME/.local/bin/hyprpaper" ] && exec "$HOME/.local/bin/hyprpaper"\''
+	)
+	hl.exec_cmd("wl-paste --type text --watch cliphist store")
+	hl.exec_cmd("wl-paste --type image --watch cliphist store")
+	-- ... (rest of your apps)
 end)
 hl.on("hyprland.shutdown", function()
-    -- Tell systemd to stop the graphical session and kill all child services
-    hl.exec_cmd("systemctl --user stop hyprland-session.target")
-    -- Fallback manual kill for raw processes
-    hl.exec_cmd("pkill hypridle dunst cliphist wl-paste")
+	-- Tell systemd to stop the graphical session and kill all child services
+	hl.exec_cmd("systemctl --user stop hyprland-session.target")
+	-- Fallback manual kill for raw processes
+	hl.exec_cmd("pkill hypridle dunst cliphist wl-paste")
 end)
 
 -------------------------------
@@ -104,7 +114,6 @@ hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 
 -- Force GTK backends to prefer Wayland native rendering
 hl.env("GDK_BACKEND", "wayland,x11,*")
-
 
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
@@ -310,7 +319,6 @@ hl.gesture({
 -- hl.gesture({ fingers = 2, direction = "pinchin", action = "unset" })
 -- hl.gesture({ fingers = 2, direction = "pinchout", action = "unset" })
 
-
 -- Example per-device config
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/ for more
 -- hl.device({
@@ -342,14 +350,38 @@ hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
 
 -- Desktop control centre, themes, wallpapers, lock, screenshots and utilities
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"), { description = "Lock screen" })
-hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(hyprScripts .. "/hypr-control-center --tab theme"), { description = "Theme control centre" })
-hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd(hyprScripts .. "/hypr-control-center --tab wallpaper"), { description = "Wallpaper control centre" })
-hl.bind(mainMod .. " + ALT + T", hl.dsp.exec_cmd(hyprScripts .. "/theme-switch next"), { description = "Next colour theme" })
-hl.bind(mainMod .. " + ALT + B", hl.dsp.exec_cmd(hyprScripts .. "/hypr-control-center --tab bar"), { description = "Waybar layouts" })
+hl.bind(
+	mainMod .. " + SHIFT + T",
+	hl.dsp.exec_cmd(hyprScripts .. "/hypr-control-center --tab desktop"),
+	{ description = "Desktop look & feel" }
+)
+hl.bind(
+	mainMod .. " + SHIFT + W",
+	hl.dsp.exec_cmd(hyprScripts .. "/hypr-control-center --tab wallpaper"),
+	{ description = "Wallpaper control centre" }
+)
+hl.bind(
+	mainMod .. " + ALT + T",
+	hl.dsp.exec_cmd(hyprScripts .. "/theme-switch next"),
+	{ description = "Next colour theme" }
+)
+hl.bind(
+	mainMod .. " + ALT + B",
+	hl.dsp.exec_cmd(hyprScripts .. "/hypr-control-center --tab bar"),
+	{ description = "Waybar layouts" }
+)
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"), { description = "Pick colour to clipboard" })
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd('grim -g "$(slurp -d)" - | wl-copy'), { description = "Screenshot region to clipboard" })
+hl.bind(
+	mainMod .. " + SHIFT + S",
+	hl.dsp.exec_cmd('grim -g "$(slurp -d)" - | wl-copy'),
+	{ description = "Screenshot region to clipboard" }
+)
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload"), { description = "Reload Hyprland config" })
-hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("dunstctl set-paused toggle"), { description = "Toggle notifications" })
+hl.bind(
+	mainMod .. " + SHIFT + N",
+	hl.dsp.exec_cmd("dunstctl set-paused toggle"),
+	{ description = "Toggle notifications" }
+)
 hl.bind(
 	mainMod .. " + F",
 	hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }),
@@ -386,6 +418,24 @@ hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 -- Move/resize windows with mainMod + LMB/RMB and dragging
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Let browser Picture-in-Picture windows move with a plain left-button drag.
+-- Other windows return ok=false so their normal clicks pass through.
+local function is_pip_window(window)
+	if not window or not window.floating or not window.title then
+		return false
+	end
+	return string.lower(window.title):match("picture[%s%-]in[%s%-]picture") ~= nil
+end
+
+hl.bind("mouse:272", function()
+	local window = hl.get_active_window()
+	if not is_pip_window(window) then
+		return { ok = false }
+	end
+	hl.dispatch(hl.dsp.window.drag())
+	return { ok = true }
+end, { mouse = true, auto_consuming = true, description = "Drag PiP window" })
 
 -- Laptop multimedia keys for volume and LCD brightness
 hl.bind(
@@ -430,8 +480,16 @@ hl.bind(
 	{ locked = true, repeating = true }
 )
 -- Decrease/Increase software brightness past 0% limit
-hl.bind("ALT + XF86MonBrightnessDown", hl.dsp.exec_cmd("hyprctl hyprsunset gamma -10"), { locked = true, repeating = true })
-hl.bind("ALT + XF86MonBrightnessUp", hl.dsp.exec_cmd("hyprctl hyprsunset gamma +10"), { locked = true, repeating = true })
+hl.bind(
+	"ALT + XF86MonBrightnessDown",
+	hl.dsp.exec_cmd("hyprctl hyprsunset gamma -10"),
+	{ locked = true, repeating = true }
+)
+hl.bind(
+	"ALT + XF86MonBrightnessUp",
+	hl.dsp.exec_cmd("hyprctl hyprsunset gamma +10"),
+	{ locked = true, repeating = true }
+)
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
 
@@ -443,10 +501,7 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true 
 
 hl.bind("Print", hl.dsp.exec_cmd('grim -g "$(slurp)" - | swappy -f -'))
 hl.bind("SUPER + Print", hl.dsp.exec_cmd('grim -g "$(slurp -d)" - | wl-copy'))
-hl.bind(
-	mainMod .. " + SHIFT + V",
-	hl.dsp.exec_cmd("cliphist list | hyprlauncher --dmenu | cliphist decode | wl-copy")
-)
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("cliphist list | hyprlauncher --dmenu | cliphist decode | wl-copy"))
 
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----
@@ -493,9 +548,9 @@ hl.window_rule({
 -- appearing/disappearing) don't cause the GtkMenu popup to glitch when it
 -- is floating over a client window below the bar.
 hl.layer_rule({
-    name  = "no-anim-waybar",
-    match = { namespace = "^waybar$" },
-    no_anim = true,
+	name = "no-anim-waybar",
+	match = { namespace = "^waybar$" },
+	no_anim = true,
 })
 
 -- Hyprland-run windowrule
@@ -508,12 +563,14 @@ hl.window_rule({
 })
 
 hl.window_rule({
-    name = "always-float-pip",
-    match = {
-        title = "^(Picture-in-Picture|Picture in picture)$",
-    },
-    float = true,
-    pin = true,
+	name = "always-float-pip",
+	match = {
+		title = "^(Picture-in-Picture|Picture in picture)$",
+	},
+	float = true,
+	pin = true,
+	no_dim = true,
+	opaque = true,
 })
 -- Automatically float volume control, network, bluetooth, and file pickers
 hl.window_rule({
@@ -588,4 +645,17 @@ hl.window_rule({
 ------------------------------------------------------------
 -- theme.lua is rewritten on every theme change. pcall keeps a fresh
 -- dotfiles clone bootable before the first `theme-switch apply`.
+------------------------------------------------------------
+---- Stardew Valley mini window (Heroic / Proton) ------------
+------------------------------------------------------------
+-- Keep the game as a small floating window so it can sit next
+-- to other work. Resize it any time with SUPER + right-drag.
+hl.window_rule({
+	name = "float-stardew",
+	match = { class = "^(steam_app_default)$", title = "^(Stardew Valley|Wine Desktop)$" },
+	float = true,
+	size = "1280 720",
+	move = "monitor_w/2-window_w/2 30",
+})
+
 pcall(require, "theme")
