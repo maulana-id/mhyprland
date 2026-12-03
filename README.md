@@ -226,6 +226,7 @@ hypr-control-center --tab apps
 | `SUPER + Arrow keys` | Move window focus |
 | `SUPER + S` | Toggle the scratchpad workspace |
 | `SUPER + Shift + S` | Move a window to the scratchpad |
+| Laptop power button (`XF86PowerOff`) | Open power confirmation in Hyprland |
 | `SUPER + Shift + T` | Open Desktop look & feel controls |
 | `Left-click + drag PiP` | Move a browser Picture-in-Picture window |
 | `SUPER + Shift + W` | Open Wallpaper controls |
@@ -237,7 +238,7 @@ hypr-control-center --tab apps
 | `Print` | Screenshot a region |
 | `SUPER + Print` | Screenshot a region to the clipboard |
 | `SUPER + Shift + N` | Pause notifications |
-| `SUPER + Shift + R` | Reload Hyprland |
+| `SUPER + Shift + R` | Reload Hyprland and show a notification |
 
 ## Battery alerts
 
@@ -288,9 +289,11 @@ theme-switch apply
 ~/.config/waybar/scripts/start-waybar
 ```
 
-Reload Hyprland with `SUPER + Shift + R`.
+Reload Hyprland with `SUPER + Shift + R`. A notification appears when the reload command completes, or reports an error if it fails.
 
 Browser Picture-in-Picture windows stay opaque and undimmed when unfocused. Drag one with the left mouse button; ordinary clicks on other windows continue to work normally.
+
+During a Hyprland session, a transient systemd user unit holds a power-key inhibitor so logind does not power off immediately. Hyprland routes `XF86PowerOff` through the same confirmation gate as the Waybar power button; confirming opens `hyprshutdown` power options. The inhibitor stops with the Hyprland session.
 
 ## Repository layout
 

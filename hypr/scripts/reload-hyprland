@@ -1,0 +1,10 @@
+#!/bin/sh
+
+result=$(hyprctl reload 2>&1)
+status=$?
+if [ "$status" -eq 0 ] && [ "$result" = "ok" ]; then
+    notify-send -a Hyprland -i view-refresh -t 2500 "Hyprland reloaded" "Reload command completed."
+else
+    notify-send -a Hyprland -u critical -i dialog-error "Hyprland reload failed" "${result:-Could not contact Hyprland.}"
+    exit 1
+fi

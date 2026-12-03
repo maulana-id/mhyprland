@@ -2339,6 +2339,7 @@ class ControlCenter(Gtk.Application):
             ("SUPER + E", "Open Dolphin file manager"),
             ("SUPER + R", "Open Hyprlauncher"),
             ("SUPER + L", "Lock screen (hyprlock)"),
+            ("XF86PowerOff", "Open the confirmed power options menu"),
             ("SUPER + SHIFT + T", "Hypr Control Center — desktop look & feel"),
             ("SUPER + SHIFT + W", "Hypr Control Center — wallpaper"),
             ("SUPER + ALT + T", "Cycle to the next colour theme"),

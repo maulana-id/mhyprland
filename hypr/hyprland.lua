@@ -68,6 +68,17 @@ local menu = "hyprlauncher"
 -- 	--   hl.exec_cmd("waybar & hyprpaper & firefox")
 -- end)
 
+local function ensure_power_key_inhibitor()
+	local command = table.concat({
+		"systemctl --user is-active --quiet hyprland-power-key-inhibit.service ||",
+		"systemd-run --user --unit=hyprland-power-key-inhibit",
+		"--property=PartOf=hyprland-session.target --collect",
+		"/usr/bin/systemd-inhibit --what=handle-power-key --mode=block",
+		"--why=Hyprland-power-confirmation /usr/bin/sleep infinity",
+	}, " ")
+	hl.exec_cmd(command)
+end
+
 hl.on("hyprland.start", function()
 	-- 1. Explicitly export Hyprland desktop identity
 	hl.exec_cmd("dbus-update-activation-environment --systemd --all")
@@ -77,6 +88,7 @@ hl.on("hyprland.start", function()
 
 	-- 2. Signal systemd that the graphical session is active
 	hl.exec_cmd("systemctl --user start hyprland-session.target")
+	ensure_power_key_inhibitor()
 
 	-- 3. Start your apps
 	-- hl.exec_cmd("systemctl --user start hyprpolkitagent")
@@ -92,6 +104,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("wl-paste --type image --watch cliphist store")
 	-- ... (rest of your apps)
 end)
+hl.on("config.reloaded", ensure_power_key_inhibitor)
 hl.on("hyprland.shutdown", function()
 	-- Tell systemd to stop the graphical session and kill all child services
 	hl.exec_cmd("systemctl --user stop hyprland-session.target")
@@ -341,6 +354,11 @@ hl.bind(
 	mainMod .. " + SHIFT + delete",
 	hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'")
 )
+hl.bind(
+	"XF86PowerOff",
+	hl.dsp.exec_cmd("$HOME/.config/waybar/scripts/power-menu"),
+	{ description = "Confirm hardware power action" }
+)
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd(hyprScripts .. "/emoji-picker"), { description = "Emoji picker" })
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
@@ -376,7 +394,11 @@ hl.bind(
 	hl.dsp.exec_cmd('grim -g "$(slurp -d)" - | wl-copy'),
 	{ description = "Screenshot region to clipboard" }
 )
-hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload"), { description = "Reload Hyprland config" })
+hl.bind(
+	mainMod .. " + SHIFT + R",
+	hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/reload-hyprland"),
+	{ description = "Reload Hyprland config" }
+)
 hl.bind(
 	mainMod .. " + SHIFT + N",
 	hl.dsp.exec_cmd("dunstctl set-paused toggle"),
