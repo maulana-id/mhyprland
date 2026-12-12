@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import gi
@@ -1568,41 +1569,52 @@ class ControlCenter(Gtk.Application):
 
     def on_check_weather_code(self) -> None:
         provider = self.weather_provider_combo.get_active_id() or "bmkg"
-        self.pump()
         if provider == "bmkg":
             code = self.weather_entry.get_text().strip()
             if not code:
                 self.weather_feedback.set_markup("<span color='#e06c75'><b>Error:</b> Please enter a valid adm4 code</span>")
                 return
             self.weather_feedback.set_text("Validating with BMKG API…")
-            self.pump()
-            res = engine.check_bmkg_adm4(code)
-            if res.get("ok"):
-                desa = res.get("desa", "")
-                kec = res.get("kecamatan", "")
-                kotkab = res.get("kotkab", "")
-                prov = res.get("provinsi", "")
-                parts = [p for p in [desa, f"Kec. {kec}" if kec else "", kotkab, prov] if p]
-                loc_str = ", ".join(parts)
-                self.weather_feedback.set_markup(f"<b>✓ Valid:</b> {loc_str}")
-            else:
-                err = res.get("error", "Failed to connect to BMKG API")
-                self.weather_feedback.set_markup(f"<b>✗ Error:</b> {err}")
+
+            def _worker() -> None:
+                res = engine.check_bmkg_adm4(code)
+                def _update() -> bool:
+                    if res.get("ok"):
+                        desa = res.get("desa", "")
+                        kec = res.get("kecamatan", "")
+                        kotkab = res.get("kotkab", "")
+                        prov = res.get("provinsi", "")
+                        parts = [p for p in [desa, f"Kec. {kec}" if kec else "", kotkab, prov] if p]
+                        loc_str = ", ".join(parts)
+                        self.weather_feedback.set_markup(f"<b>✓ Valid:</b> {loc_str}")
+                    else:
+                        err = res.get("error", "Failed to connect to BMKG API")
+                        self.weather_feedback.set_markup(f"<b>✗ Error:</b> {err}")
+                    return False
+                GLib.idle_add(_update)
+
+            threading.Thread(target=_worker, daemon=True).start()
         else:
             city = self.weather_wttr_entry.get_text().strip()
             if not city:
                 self.weather_wttr_feedback.set_markup("<span color='#e06c75'><b>Error:</b> Please enter a city name</span>")
                 return
             self.weather_wttr_feedback.set_text("Validating with wttr.in…")
-            self.pump()
-            res = engine.check_wttr_location(city)
-            if res.get("ok"):
-                loc_name = res.get("location", city)
-                sample = res.get("sample_text", "")
-                self.weather_wttr_feedback.set_markup(f"<b>✓ Valid:</b> {loc_name} ({sample}°)")
-            else:
-                err = res.get("error", "Failed to connect to wttr.in")
-                self.weather_wttr_feedback.set_markup(f"<b>✗ Error:</b> {err}")
+
+            def _worker() -> None:
+                res = engine.check_wttr_location(city)
+                def _update() -> bool:
+                    if res.get("ok"):
+                        loc_name = res.get("location", city)
+                        sample = res.get("sample_text", "")
+                        self.weather_wttr_feedback.set_markup(f"<b>✓ Valid:</b> {loc_name} ({sample}°)")
+                    else:
+                        err = res.get("error", "Failed to connect to wttr.in")
+                        self.weather_wttr_feedback.set_markup(f"<b>✗ Error:</b> {err}")
+                    return False
+                GLib.idle_add(_update)
+
+            threading.Thread(target=_worker, daemon=True).start()
 
     def save_weather_settings(self) -> None:
         provider = self.weather_provider_combo.get_active_id() or "bmkg"
