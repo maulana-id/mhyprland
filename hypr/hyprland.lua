@@ -32,7 +32,7 @@ hl.monitor({
 -- 	output = "",
 -- 	mode = "1920x1080@60",
 -- 	position = "auto",
--- 	scale = "1.33",
+-- 	scale = "1",
 -- })
 ---------------------
 ---- MY PROGRAMS ----
@@ -94,6 +94,7 @@ hl.on("hyprland.start", function()
 	-- hl.exec_cmd("systemctl --user start hyprpolkitagent")
 	hl.exec_cmd("/usr/libexec/hyprpolkitagent &")
 	hl.exec_cmd("$HOME/.config/waybar/scripts/start-waybar")
+	hl.exec_cmd("$HOME/.config/hypr/scripts/empty-workspace-clock")
 	hl.exec_cmd("dunst")
 	hl.exec_cmd("systemctl --user start hyprsunset.service")
 	-- hyprpaper is installed to ~/.local/bin when the system package is unavailable
@@ -108,6 +109,7 @@ hl.on("config.reloaded", ensure_power_key_inhibitor)
 hl.on("hyprland.shutdown", function()
 	-- Tell systemd to stop the graphical session and kill all child services
 	hl.exec_cmd("systemctl --user stop hyprland-session.target")
+	hl.exec_cmd("pkill -f '[/]hypr/scripts/empty-workspace-clock'")
 	-- Fallback manual kill for raw processes
 	hl.exec_cmd("pkill hypridle dunst cliphist wl-paste")
 end)

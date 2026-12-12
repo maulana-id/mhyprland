@@ -5,6 +5,17 @@
 
 set -euo pipefail
 
+# KDE's daemon can own the watcher name without loading its watcher module.
+# Repair that case before Waybar connects; leave other tray watchers alone.
+if command -v busctl >/dev/null 2>&1; then
+    watcher_owner=$(busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.kde.StatusNotifierWatcher 2>/dev/null || true)
+    kded_owner=$(busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.kde.kded6 2>/dev/null || true)
+    if [ -n "$watcher_owner" ] && [ "$watcher_owner" = "$kded_owner" ] &&
+       ! busctl --user introspect org.kde.StatusNotifierWatcher /StatusNotifierWatcher >/dev/null 2>&1; then
+        busctl --user call org.kde.kded6 /kded org.kde.kded6 loadModule s statusnotifierwatcher >/dev/null 2>&1 || true
+    fi
+fi
+
 RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr"
 REAL="${HYPRLAND_INSTANCE_SIGNATURE:-}"
 

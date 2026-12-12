@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Show an unobtrusive clock on each empty Hyprland workspace."""
+import datetime
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+local_lib = str(Path.home() / '.local/lib/ascent-layer-shell')
+if Path(local_lib).is_dir() and not os.environ.get('ASCENT_CLOCK_LIB_READY'):
+    os.environ['ASCENT_CLOCK_LIB_READY'] = '1'
+    os.environ['LD_LIBRARY_PATH'] = local_lib + ':' + os.environ.get('LD_LIBRARY_PATH', '')
+    os.execv(sys.executable, [sys.executable, *sys.argv])
+local_typelibs = str(Path.home() / '.local/lib/girepository-1.0')
+os.environ['GI_TYPELIB_PATH'] = local_typelibs + ':' + os.environ.get('GI_TYPELIB_PATH', '')
+import gi
+gi.require_version('Gtk', '3.0')
+gi.require_version('GtkLayerShell', '0.1')
+from gi.repository import Gtk, Gdk, GLib, GtkLayerShell as Layer
+import cairo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import theme_engine
+
+class Clock:
+    def __init__(self, monitor):
+        self.window = Gtk.Window()
+        Layer.init_for_window(self.window)
+        Layer.set_namespace(self.window, 'ascent-empty-clock')
+        Layer.set_layer(self.window, Layer.Layer.TOP)
+        Layer.set_monitor(self.window, monitor)
+        Layer.set_anchor(self.window, Layer.Edge.TOP, True)
+        Layer.set_anchor(self.window, Layer.Edge.RIGHT, True)
+        Layer.set_margin(self.window, Layer.Edge.RIGHT, 32)
+        Layer.set_exclusive_zone(self.window, 0)
+        self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.window.add(self.box)
+        self.time = Gtk.Label()
+        self.time.get_style_context().add_class('clock-time')
+        self.time.set_xalign(1)
+        self.date = Gtk.Label()
+        self.date.get_style_context().add_class('clock-date')
+        self.date.set_xalign(1)
+        self.box.pack_start(self.time, False, False, 0)
+        self.box.pack_start(self.date, False, False, 0)
+        self.window.connect('realize', self.make_click_through)
+        self.progress = 0.0
+        self.target = False
+        now = datetime.datetime.now()
+        self.time.set_text(now.strftime("%H:%M"))
+        self.date.set_text(now.strftime("%A  ·  %d %B %Y").upper())
+        self.window.show_all()
+
+    def make_click_through(self, window):
+        window.get_window().input_shape_combine_region(cairo.Region(), 0, 0)
+
+    def tick(self, now):
+        self.time.set_text(now.strftime('%H:%M'))
+        self.date.set_text(now.strftime('%A  ·  %d %B %Y').upper())
+        self.progress = max(0.0, min(1.0, self.progress + (0.1 if self.target else -0.1)))
+        eased = 1 - (1 - self.progress) ** 3
+        self.box.set_opacity(eased * 0.78)
+        Layer.set_margin(self.window, Layer.Edge.TOP, int(38 + eased * 26))
+
+
+def query(name):
+    result = subprocess.run(['hyprctl', '-j', name], capture_output=True, text=True, timeout=3, check=True)
+    return json.loads(result.stdout)
+
+class App:
+    def __init__(self):
+        self.display = Gdk.Display.get_default()
+        if not self.display:
+            raise RuntimeError('No graphical display')
+        css = Gtk.CssProvider()
+        c = theme_engine.load_theme()['colors']
+        css.load_from_data(('window { background: transparent; } .clock-time { color: %s; font-family: "JetBrainsMono Nerd Font"; font-size: 88px; font-weight: 800; text-shadow: 0 2px 12px rgba(0,0,0,0.45); } .clock-date { color: %s; font-family: "JetBrainsMono Nerd Font"; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-shadow: 0 2px 8px rgba(0,0,0,0.6); }' % (c['fg'], c['fg'])).encode())
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.clocks = {}
+        self.refresh()
+        GLib.timeout_add(1000, self.refresh)
+        GLib.timeout_add(30, self.animate)
+
+    def refresh(self):
+        try:
+            monitors, clients = query('monitors'), query('clients')
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return True
+        active = set()
+        for m in monitors:
+            if m.get('disabled') or m.get('mirrorOf') not in ('none', '', None):
+                continue
+            match = None
+            for i in range(self.display.get_n_monitors()):
+                gdkmon = self.display.get_monitor(i)
+                geom = gdkmon.get_geometry()
+                if (geom.x, geom.y) == (m['x'], m['y']):
+                    match = gdkmon
+                    break
+            if match is None:
+                continue
+            key = m['name']
+            active.add(key)
+            if key not in self.clocks:
+                self.clocks[key] = Clock(match)
+            workspace = m.get('activeWorkspace', {}).get('id')
+            special = m.get('specialWorkspace', {}).get('id', 0)
+            self.clocks[key].target = not any(
+                c.get('mapped') and not c.get('hidden') and
+                (c.get('workspace', {}).get('id') == workspace or
+                 (special and c.get('workspace', {}).get('id') == special) or
+                 (c.get('pinned') and c.get('monitor') == m['id']))
+                for c in clients)
+        for key in set(self.clocks) - active:
+            self.clocks.pop(key).window.destroy()
+        return True
+
+    def animate(self):
+        now = datetime.datetime.now()
+        for clock in self.clocks.values():
+            clock.tick(now)
+        return True
+
+if __name__ == '__main__':
+    App()
+    Gtk.main()

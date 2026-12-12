@@ -43,28 +43,28 @@ FIT_MODES = {"cover", "contain", "fill", "tile"}
 
 DEFAULT_STATE = {
     "theme": "ascent",
-    "wallpaper": str(WALLPAPER_DIR / "hyprland-0.png"),
-    "wallpaper_render": str(WALLPAPER_DIR / "hyprland-0.png"),
+    "wallpaper": str(WALLPAPER_DIR / "ascent.jpg"),
+    "wallpaper_render": str(WALLPAPER_DIR / "ascent.jpg"),
     "fit_mode": "cover",
     "waybar_layout": "default",
     "bar_position": "top",
-    "blur": False,
+    "blur": True,
     "animations": True,
     "shadow": True,
-    "rounding": 8,
+    "rounding": 1,
     "gaps_in": 2,
-    "gaps_out": 5,
-    "border_size": 2,
+    "gaps_out": 3,
+    "border_size": 1,
     "active_opacity": 100,
-    "inactive_opacity": 100,
+    "inactive_opacity": 85,
     "blur_size": 6,
     "blur_passes": 2,
     # Waybar presentation; the window rounding value is shared with its shell.
-    "bar_opacity": 94,
+    "bar_opacity": 70,
     "bar_height": 38,
     "bar_width": 72,
-    "bar_spacing": 4,
-    "bar_font_size": 13,
+    "bar_spacing": 1,
+    "bar_font_size": 12,
     "bar_module_gap": 2,
     "bar_module_padding": 8,
     "bar_border_size": 1,
@@ -417,9 +417,9 @@ def _template(name: str) -> Template:
 def _template_values(theme: dict, state: dict) -> dict[str, str]:
     c = theme["colors"]
     raw_wallpaper = state.get("wallpaper_render") or state.get("wallpaper")
-    wallpaper_path = expand_path(raw_wallpaper) if raw_wallpaper else WALLPAPER_DIR / "hyprland-0.png"
+    wallpaper_path = expand_path(raw_wallpaper) if raw_wallpaper else WALLPAPER_DIR / "ascent.jpg"
     if not wallpaper_path.exists():
-        wallpaper_path = WALLPAPER_DIR / "hyprland-0.png"
+        wallpaper_path = HYPR / "assets" / "ascent.jpg"
     wallpaper = portable_path(wallpaper_path) if wallpaper_path.exists() else "screenshot"
     fit = state.get("fit_mode", "cover")
     if fit not in FIT_MODES:

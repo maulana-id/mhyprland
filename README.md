@@ -6,6 +6,10 @@ Ascent combines Hyprland, Waybar, Kitty, Hyprlock, Dunst, Hyprpaper, and Hyprlau
 
 ![Ascent desktop](hypr/assets/screenshot-desktop.png)
 
+On an empty workspace, a translucent clock slides down below Waybar. It hides when a window appears and tracks each monitor independently.
+
+![Clock on an empty workspace](hypr/assets/screenshot-empty-workspace-clock.png)
+
 ## Demo
 
 ### 1. Choose a theme
@@ -93,6 +97,8 @@ git clone https://github.com/maulana-id/mhyprland.git ~/.config
 
 Bootstrap is safe to rerun. It installs Nerd Fonts, prepares the default wallpaper, renders theme files, installs missing local extras when possible, and starts the desktop services.
 
+The empty workspace clock requires GTK 3, Python GI, Python Cairo, and GTK layer shell (including its GI typelib). On Debian, bootstrap can install missing layer shell files into `~/.local`; alternatively install `python3-gi python3-cairo libgtk-layer-shell0 gir1.2-gtklayershell-0.1` with your package manager. Restart Hyprland after installation to start the clock.
+
 On Debian, the main system packages can be installed with:
 
 ```bash
@@ -159,6 +165,8 @@ theme-switch option blur on
 
 The Desktop page also controls active and inactive opacity, blur size and passes, plus Waybar opacity, height, vertical width, spacing, font size, module gaps and padding, and outline. Window rounding drives the Waybar shell corners and restarts Waybar when changed. Its **Reset to defaults** button restores the page’s compositor and Waybar appearance settings in one apply.
 
+The bundled default wallpaper is `hypr/assets/ascent.jpg`. Bootstrap copies it to `~/Pictures/Wallpapers/ascent.jpg` without replacing an existing file.
+
 The `theme-switch option` command accepts the compositor, Waybar, and Cava settings, for example:
 
 ```bash
@@ -180,6 +188,8 @@ theme-switch option inactive_opacity 85
 | Cava or weather settings | The running Waybar module is signaled to refresh |
 | GTK or Eclipse theme | GTK updates new windows; Eclipse may need to restart |
 | SDDM theme files | Applied at the next greeter start; use the Login page to install the updated greeter theme |
+
+The Default Waybar layout includes a system tray for apps that provide a tray icon. If KDE's background daemon owns the tray watcher without loading its watcher module, the Waybar launcher loads that module before starting the bar. Apps started before the watcher was repaired may need to be restarted to register their icons.
 
 ### Wallpapers
 

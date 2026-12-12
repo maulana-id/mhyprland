@@ -50,7 +50,7 @@
     "on-scroll-down": "hyprctl hyprsunset gamma -5"
   },
   "custom/power": {
-    "format": "󰍃",
+    "format": "\udb80\udf43",
     "tooltip-format": "Power options\nConfirmation required first",
     "on-click": "$HOME/.config/waybar/scripts/power-menu"
   },
@@ -267,7 +267,7 @@
   "gtk-layer-shell": true,
   "reload_style_on_change": true,
   "width": 620,
-  "height": 35,
+  "height": 38,
   "spacing": 1,
   "margin-top": 0,
   "margin-bottom": 0,
@@ -281,9 +281,7 @@
     "bluetooth",
     "network"
   ],
-  "modules-center": [
-    "custom/cava"
-  ],
+  "modules-center": [],
   "modules-right": [
     "custom/hyprsunset",
     "backlight",

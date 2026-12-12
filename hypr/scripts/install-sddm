@@ -97,7 +97,7 @@ PY
 if [[ -n "$WALLPAPER" && -f "$WALLPAPER" ]]; then
     install -m 0644 "$WALLPAPER" "$THEME_DIR/background.png"
 else
-    install -m 0644 "$REPO/hypr/assets/default-wallpaper.png" "$THEME_DIR/background.png"
+    install -m 0644 "$REPO/hypr/assets/ascent.jpg" "$THEME_DIR/background.png"
 fi
 
 install -d -m 0755 "$CONF_DIR"

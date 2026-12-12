@@ -2,20 +2,20 @@
 /* Window rounding also controls the Waybar shell; module radius is half. */
 
 window#waybar > box {
-  background: alpha(@bg, 0.40);
+  background: alpha(@bg, 0.70);
   border: 1px solid alpha(@border, 0.55);
-  border-radius: 0px;
+  border-radius: 1px;
   box-shadow: 0 4px 16px alpha(@shadow, 0.35);
 }
 
 window#waybar * {
-  font-size: 13px;
+  font-size: 12px;
 }
 
 /* Preserve the launcher and spectrum's larger icon treatment as the base scales. */
 window#waybar #custom-launcher,
 window#waybar #custom-cava {
-  font-size: 16px;
+  font-size: 15px;
 }
 
 window#waybar #custom-launcher,

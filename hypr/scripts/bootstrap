@@ -81,10 +81,36 @@ install_local_deb hyprpaper hyprpaper
 install_local_deb hyprpicker hyprpicker
 install_local_deb cava cava
 
+# Install the GTK layer-shell introspection data locally when it is missing.
+if ! GI_TYPELIB_PATH="$HOME/.local/lib/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}" python3 -c 'import gi; gi.require_version("GtkLayerShell", "0.1")' 2>/dev/null; then
+    if command -v apt-get >/dev/null && command -v dpkg-deb >/dev/null; then
+        tmp="$(mktemp -d)"
+        if (cd "$tmp" && apt-get download gir1.2-gtklayershell-0.1 >/dev/null 2>&1 && dpkg-deb -x ./*.deb unpack); then
+            mkdir -p "$HOME/.local/lib/girepository-1.0"
+            find "$tmp/unpack" -name GtkLayerShell-0.1.typelib -exec cp {} "$HOME/.local/lib/girepository-1.0/" \;
+        else
+            warn "install gir1.2-gtklayershell-0.1 to enable the empty workspace clock"
+        fi
+        rm -rf "$tmp"
+    fi
+fi
+
+# On Debian, the shared library can also be installed without root privileges.
+if ! python3 -c 'import ctypes; ctypes.CDLL("libgtk-layer-shell.so.0")' 2>/dev/null && command -v apt-get >/dev/null && command -v dpkg-deb >/dev/null; then
+    tmp="$(mktemp -d)"
+    if (cd "$tmp" && apt-get download libgtk-layer-shell0 >/dev/null 2>&1 && dpkg-deb -x ./*.deb unpack); then
+        mkdir -p "$HOME/.local/lib/ascent-layer-shell"
+        find "$tmp/unpack" -name 'libgtk-layer-shell.so.0*' -exec cp -a {} "$HOME/.local/lib/ascent-layer-shell/" \;
+    else
+        warn "install libgtk-layer-shell0 to enable the empty workspace clock"
+    fi
+    rm -rf "$tmp"
+fi
+
 say "Preparing the default wallpaper"
 mkdir -p "$HOME/Pictures/Wallpapers"
-if [ -f "$ASSETS/default-wallpaper.png" ] && [ ! -f "$HOME/Pictures/Wallpapers/hyprland-0.png" ]; then
-    cp "$ASSETS/default-wallpaper.png" "$HOME/Pictures/Wallpapers/hyprland-0.png"
+if [ -f "$ASSETS/ascent.jpg" ] && [ ! -f "$HOME/Pictures/Wallpapers/ascent.jpg" ]; then
+    cp "$ASSETS/ascent.jpg" "$HOME/Pictures/Wallpapers/ascent.jpg"
 fi
 
 say "Rendering theme files"
@@ -103,7 +129,7 @@ except Exception:
 PY
 )"
 if [ -n "$wallpaper" ] && [ ! -e "$wallpaper" ]; then
-    wallpaper="$HOME/Pictures/Wallpapers/hyprland-0.png"
+    wallpaper="$HOME/Pictures/Wallpapers/ascent.jpg"
     "$SCRIPTS/wallpaper-set" "$wallpaper" >/dev/null
 fi
 

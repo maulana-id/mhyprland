@@ -22,7 +22,7 @@ BASE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BASE / "hypr" / "scripts"))
 import theme_engine as engine  # noqa: E402
 
-EMOJI_TEST = Path("/usr/share/unicode/emoji/emoji-test.txt")
+EMOJI_TEST = BASE / "hypr" / "assets" / "emoji-test.txt"
 FALLBACK = [
     ("😀", "grinning face", "Smileys & Emotion"),
     ("😂", "face with tears of joy", "Smileys & Emotion"),
