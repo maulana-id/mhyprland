@@ -57,14 +57,16 @@ matching GTK/Eclipse application themes to the desktop palette.
 |:---:|:---:|
 | ![Waybar](hypr/assets/screenshot-waybar.png) | ![Kitty terminal](hypr/assets/screenshot-kitty.png) |
 | Waybar with weather, notifications, controls and live resources | Kitty terminal |
-| ![Hyprlauncher](hypr/assets/screenshot-hyprlauncher.png) | ![Dunst notifications](hypr/assets/screenshot-dunst.png) |
-| Application launcher | Notification style |
+| ![Ascent application launcher](hypr/assets/screenshot-ascent-app-launcher.png) | ![Dunst notifications](hypr/assets/screenshot-dunst.png) |
+| App launcher with icons, initial list and search | Notification style |
 | ![System resources](hypr/assets/screenshot-resources.png) | ![Power confirmation](hypr/assets/screenshot-power-confirm.png) |
 | System resource widget | Power confirmation |
 | ![SDDM greeter](hypr/assets/screenshot-sddm.png) | ![Control Center themes](hypr/assets/screenshot-themes.png) |
 | Themed SDDM login greeter | Control Center themes |
 | ![Login controls](hypr/assets/screenshot-login.png) | ![Application themes](hypr/assets/screenshot-apps.png) |
 | SDDM login, autologin and on-screen keyboard | GTK and Eclipse application themes |
+
+The Ascent application launcher starts with your installed apps, shows their desktop icons, filters as you type, and opens an app when you click it or press Enter. `SUPER + R` and the Waybar launcher button open it; right-clicking the Waybar launcher still opens Kitty. Hyprlauncher remains available for the clipboard picker.
 
 ### Emoji picker
 
@@ -227,7 +229,7 @@ hypr-control-center --tab apps
 |---|---|
 | `SUPER + Enter` | Open Kitty |
 | `SUPER + E` | Open Dolphin |
-| `SUPER + R` | Open Hyprlauncher |
+| `SUPER + R` | Open Ascent application launcher |
 | `SUPER + C` | Close the active window |
 | `SUPER + V` | Toggle floating |
 | `SUPER + L` | Lock the screen |

@@ -1,8 +1,8 @@
 {
   "custom/launcher": {
     "format": "\uf306",
-    "tooltip-format": "Applications\nLeft: launcher \u00b7 Right: terminal",
-    "on-click": "hyprlauncher",
+    "tooltip-format": "Applications\nClick to browse and search apps · Right: terminal",
+    "on-click": "$HOME/.config/hypr/scripts/ascent-app-launcher",
     "on-click-right": "kitty"
   },
   "hyprland/workspaces": {

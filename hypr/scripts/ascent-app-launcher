@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Ascent GTK application picker with icons, live search, and mouse selection."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, Gtk, Gdk, GLib  # noqa: E402
+
+BASE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(BASE / "hypr" / "scripts"))
+import theme_engine as engine  # noqa: E402
+
+CSS = """
+window#ascent-app-launcher { background-color: BG; color: FG; }
+.launcher-shell { background-color: BG; border: 1px solid BORDER; border-radius: 14px; padding: 14px; }
+.launcher-title { color: FG; font-family: "Noto Sans"; font-size: 16px; font-weight: 800; }
+.launcher-hint { color: MUTED; font-size: 10px; }
+entry { background-color: SURFACE; color: FG; border: 1px solid BORDER; border-radius: 9px; padding: 9px 12px; caret-color: ACCENT; }
+entry:focus { border-color: ACCENT; }
+list { background: transparent; }
+row.app-row { background: transparent; border-radius: 9px; padding: 2px; }
+row.app-row:selected, row.app-row:hover { background-color: HOVER; }
+.app-name { color: FG; font-size: 12px; }
+.app-description { color: MUTED; font-size: 9px; }
+.launcher-status { color: MUTED; font-size: 10px; }
+"""
+
+
+class AppLauncher(Gtk.Window):
+    def __init__(self) -> None:
+        super().__init__(title="Applications")
+        self.set_name("ascent-app-launcher")
+        self.set_default_size(580, 650)
+        self.set_resizable(False)
+        self.set_decorated(False)
+        self.set_keep_above(True)
+        self.set_modal(True)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.apps = self.load_apps()
+        self.visible_apps = self.apps
+        self.rows: list[tuple[Gtk.ListBoxRow, Gio.AppInfo]] = []
+        self._set_style()
+
+        shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        shell.set_margin_top(14)
+        shell.set_margin_bottom(12)
+        shell.set_margin_start(14)
+        shell.set_margin_end(14)
+        shell.get_style_context().add_class("launcher-shell")
+        self.add(shell)
+
+        heading = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        title = Gtk.Label(label="Applications")
+        title.set_xalign(0)
+        title.get_style_context().add_class("launcher-title")
+        heading.pack_start(title, True, True, 0)
+        shortcut = Gtk.Label(label="TYPE TO SEARCH  ·  CLICK OR ENTER TO OPEN")
+        shortcut.get_style_context().add_class("launcher-hint")
+        heading.pack_end(shortcut, False, False, 0)
+        shell.pack_start(heading, False, False, 0)
+
+        self.search = Gtk.SearchEntry()
+        self.search.set_placeholder_text("Search installed apps…")
+        self.search.connect("search-changed", self.update_results)
+        self.search.connect("key-press-event", self.on_key)
+        shell.pack_start(self.search, False, False, 0)
+
+        self.list = Gtk.ListBox()
+        self.list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self.list.set_activate_on_single_click(True)
+        self.list.connect("row-activated", self.activate_row)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_min_content_height(500)
+        scroll.set_max_content_height(500)
+        scroll.set_vexpand(True)
+        scroll.add(self.list)
+        shell.pack_start(scroll, True, True, 0)
+
+        self.status = Gtk.Label(label="")
+        self.status.set_xalign(0)
+        self.status.get_style_context().add_class("launcher-status")
+        shell.pack_start(self.status, False, False, 0)
+        self.connect("key-press-event", self.on_key)
+        self.populate(self.apps)
+        self.show_all()
+        self.search.grab_focus()
+
+    @staticmethod
+    def load_apps() -> list[Gio.AppInfo]:
+        found: dict[str, Gio.AppInfo] = {}
+        for app in Gio.AppInfo.get_all():
+            try:
+                if not app.should_show() or not app.get_name():
+                    continue
+                key = app.get_id() or app.get_name().casefold()
+                found.setdefault(key, app)
+            except Exception:
+                continue
+        return sorted(found.values(), key=lambda app: app.get_name().casefold())
+
+    def _set_style(self) -> None:
+        colors = engine.load_theme()["colors"]
+        css = CSS
+        for name, key in (("BG", "bg"), ("FG", "fg"), ("MUTED", "muted"), ("BORDER", "border"), ("SURFACE", "surface"), ("ACCENT", "accent"), ("HOVER", "surface_alt")):
+            css = css.replace(name, colors[key])
+        provider = Gtk.CssProvider()
+        provider.load_from_data(css.encode())
+        screen = Gdk.Screen.get_default()
+        if screen:
+            Gtk.StyleContext.add_provider_for_screen(screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+    def populate(self, apps: list[Gio.AppInfo]) -> None:
+        for row in self.list.get_children():
+            self.list.remove(row)
+        self.rows.clear()
+        for app in apps:
+            row = Gtk.ListBoxRow()
+            row.get_style_context().add_class("app-row")
+            content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            content.set_margin_start(7)
+            content.set_margin_end(9)
+            content.set_margin_top(4)
+            content.set_margin_bottom(4)
+            icon = Gtk.Image.new_from_gicon(app.get_icon(), Gtk.IconSize.DIALOG) if app.get_icon() else Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.DIALOG)
+            icon.set_pixel_size(32)
+            content.pack_start(icon, False, False, 0)
+            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+            name = Gtk.Label(label=app.get_name())
+            name.set_xalign(0)
+            name.get_style_context().add_class("app-name")
+            labels.pack_start(name, False, False, 0)
+            description = app.get_description() or ""
+            if description and description != app.get_name():
+                subtitle = Gtk.Label(label=description)
+                subtitle.set_xalign(0)
+                subtitle.set_ellipsize(3)
+                subtitle.get_style_context().add_class("app-description")
+                labels.pack_start(subtitle, False, False, 0)
+            content.pack_start(labels, True, True, 0)
+            row.add(content)
+            self.list.add(row)
+            self.rows.append((row, app))
+        self.list.show_all()
+        self.status.set_text(f"{len(apps)} applications")
+
+    def update_results(self, *_args) -> None:
+        query = self.search.get_text().strip().casefold()
+        if not query:
+            results = self.apps
+        else:
+            results = []
+            for app in self.apps:
+                values = (app.get_name(), app.get_description() or "", app.get_executable() or "", app.get_id() or "")
+                if any(query in value.casefold() for value in values):
+                    results.append(app)
+        self.visible_apps = results
+        self.populate(results)
+
+    def activate_row(self, _list, row) -> None:
+        index = row.get_index()
+        if 0 <= index < len(self.visible_apps):
+            try:
+                self.visible_apps[index].launch([], None)
+                self.close()
+            except GLib.Error as exc:
+                self.status.set_text(f"Could not launch app: {exc.message}")
+
+    def on_key(self, _widget, event) -> bool:
+        if event.keyval == Gdk.KEY_Escape:
+            self.close()
+            return True
+        if event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            row = self.list.get_selected_row()
+            if row is None and self.visible_apps:
+                row = self.list.get_row_at_index(0)
+            if row is not None:
+                self.activate_row(self.list, row)
+            return True
+        if event.keyval == Gdk.KEY_Down:
+            row = self.list.get_selected_row()
+            next_row = self.list.get_row_at_index(0 if row is None else min(row.get_index() + 1, len(self.visible_apps) - 1)) if self.visible_apps else None
+            if next_row:
+                self.list.select_row(next_row)
+            return True
+        if event.keyval == Gdk.KEY_Up:
+            row = self.list.get_selected_row()
+            if row:
+                self.list.select_row(self.list.get_row_at_index(max(0, row.get_index() - 1)))
+            return True
+        return False
+
+
+def main() -> int:
+    Gtk.init(sys.argv)
+    launcher = AppLauncher()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
