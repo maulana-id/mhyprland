@@ -1412,12 +1412,12 @@ class ControlCenter(Gtk.Application):
         presets_flow.set_column_spacing(6)
 
         presets = [
-            ("Jakarta (Kemayoran)", "31.71.03.1001"),
-            ("Salatiga", "33.73.01.1001"),
-            ("Semarang (Wonokerto)", "33.22.16.2002"),
+            ("Jakarta", "31.71.03.1001"),
             ("Bandung", "32.73.01.1001"),
             ("Surabaya", "35.78.01.1001"),
             ("Yogyakarta", "34.71.01.1001"),
+            ("Semarang", "33.74.01.1001"),
+            ("Denpasar", "51.71.01.1001"),
         ]
         for name, code in presets:
             btn = button(name, "ghost", lambda c=code: self.select_weather_preset(c))
