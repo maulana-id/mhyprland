@@ -28,7 +28,7 @@ class Clock:
         self.window = Gtk.Window()
         Layer.init_for_window(self.window)
         Layer.set_namespace(self.window, 'ascent-empty-clock')
-        Layer.set_layer(self.window, Layer.Layer.TOP)
+        Layer.set_layer(self.window, Layer.Layer.BOTTOM)
         Layer.set_monitor(self.window, monitor)
         Layer.set_anchor(self.window, Layer.Edge.TOP, True)
         Layer.set_anchor(self.window, Layer.Edge.RIGHT, True)
@@ -45,6 +45,8 @@ class Clock:
         self.box.pack_start(self.time, False, False, 0)
         self.box.pack_start(self.date, False, False, 0)
         self.window.connect('realize', self.make_click_through)
+        self.window.connect('map-event', self.make_click_through)
+        self.window.connect('size-allocate', self.make_click_through)
         self.progress = 0.0
         self.target = False
         now = datetime.datetime.now()
@@ -52,8 +54,10 @@ class Clock:
         self.date.set_text(now.strftime("%A  ·  %d %B %Y").upper())
         self.window.show_all()
 
-    def make_click_through(self, window):
-        window.get_window().input_shape_combine_region(cairo.Region(), 0, 0)
+    def make_click_through(self, window, *_args):
+        gdk_win = window.get_window()
+        if gdk_win is not None:
+            gdk_win.input_shape_combine_region(cairo.Region(), 0, 0)
 
     def tick(self, now):
         self.time.set_text(now.strftime('%H:%M'))
@@ -62,6 +66,13 @@ class Clock:
         eased = 1 - (1 - self.progress) ** 3
         self.box.set_opacity(eased * 0.78)
         Layer.set_margin(self.window, Layer.Edge.TOP, int(38 + eased * 26))
+        if eased <= 0.001:
+            if self.window.get_visible():
+                self.window.hide()
+        else:
+            if not self.window.get_visible():
+                self.window.show_all()
+            self.make_click_through(self.window)
 
 
 def query(name):
