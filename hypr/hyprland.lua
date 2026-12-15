@@ -371,6 +371,11 @@ hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
 -- Desktop control centre, themes, wallpapers, lock, screenshots and utilities
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"), { description = "Lock screen" })
 hl.bind(
+	mainMod .. " + SHIFT + Home",
+	hl.dsp.exec_cmd(hyprScripts .. "/display-power toggle"),
+	{ locked = true, description = "Toggle displays and wake at full brightness" }
+)
+hl.bind(
 	mainMod .. " + SHIFT + T",
 	hl.dsp.exec_cmd(hyprScripts .. "/hypr-control-center --tab desktop"),
 	{ description = "Desktop look & feel" }

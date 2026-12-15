@@ -233,6 +233,7 @@ hypr-control-center --tab apps
 | `SUPER + C` | Close the active window |
 | `SUPER + V` | Toggle floating |
 | `SUPER + L` | Lock the screen |
+| `SUPER + SHIFT + HOME` | Turn displays off or wake them at full brightness, including on the lock screen |
 | `SUPER + 1`–`0` | Switch workspace |
 | `SUPER + Shift + 1`–`0` | Move window to workspace |
 | `SUPER + Arrow keys` | Move window focus |
@@ -302,9 +303,13 @@ tail -f ~/.cache/waybar.log
 tail -f ~/.cache/waybar-ipc-proxy.log
 ```
 
-### Hypridle brightness restoration
+### Hypridle display wake
 
-Use the enabled user service instead of starting `hypridle` manually. Running two idle daemons can overwrite the saved brightness level.
+Hypridle dims the laptop panel after 2.5 minutes, locks after 5 minutes, and blanks the screen after 5.5 minutes. Blanking a laptop with a controllable backlight leaves its internal display output active to avoid black screens on DPMS wake. External displays still use DPMS.
+
+Input after idle restores the previous laptop brightness. Unlocking and resuming from suspend also trigger a wake. `SUPER + SHIFT + HOME` toggles the displays even while locked. When it turns them on, it sets the laptop backlight and Hyprsunset software brightness to 100%. External monitor brightness stays at the level set on the monitor.
+
+Use `systemctl --user restart hypridle.service` after editing `hypr/hypridle.conf`. To diagnose a wake problem, check `journalctl --user -u hypridle -b`, `hyprctl monitors`, and `brightnessctl -c backlight info`.
 
 ### Reapply generated configuration
 

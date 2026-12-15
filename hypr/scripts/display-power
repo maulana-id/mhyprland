@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Blank the laptop backlight without putting its output into DPMS sleep."""
+
+import fcntl
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+def command(*args):
+    return subprocess.check_output(args, text=True, timeout=4).strip()
+
+
+def display_backlight(*args):
+    return command("brightnessctl", "-c", "backlight", *args)
+
+
+def set_brightness(value):
+    display_backlight("-q", "--min-value=0", "set", str(value))
+
+
+def dpms(action, monitor):
+    result = command("hyprctl", "dispatch", f'hl.dsp.dpms({{ action = "{action}", monitor = {json.dumps(monitor)} }})')
+    if result != "ok":
+        raise RuntimeError(f"{monitor}: {result}")
+
+
+def change_display_power(action, state):
+    saved = state / "brightness"
+    idle_blank = state / "idle-blank"
+    if action == "restore" and not saved.exists():
+        return
+    if action == "resume" and not idle_blank.exists():
+        return
+
+    monitors = [
+        monitor for monitor in json.loads(command("hyprctl", "-j", "monitors", "all"))
+        if not monitor["disabled"]
+    ]
+    backlight = None
+    if any(m["name"].startswith(("eDP-", "LVDS-", "DSI-")) for m in monitors):
+        if any(Path("/sys/class/backlight").glob("*")):
+            backlight = int(display_backlight("get"))
+
+    if action == "dim":
+        if backlight and not saved.exists():
+            saved.write_text(str(backlight))
+            set_brightness(min(backlight, max(1, int(display_backlight("max")) // 20)))
+        return
+
+    if action == "restore":
+        if backlight is not None and not idle_blank.exists():
+            set_brightness(saved.read_text())
+            saved.unlink()
+        return
+
+    full_brightness = action == "toggle"
+    if full_brightness:
+        is_off = backlight == 0 or any(not m["dpmsStatus"] for m in monitors)
+        action = "wake" if is_off else "blank"
+
+    if action == "blank":
+        if full_brightness:
+            saved.unlink(missing_ok=True)
+            idle_blank.unlink(missing_ok=True)
+        else:
+            idle_blank.touch()
+            if backlight and not saved.exists():
+                saved.write_text(str(backlight))
+        if backlight is not None:
+            set_brightness(0)
+        for monitor in monitors:
+            is_panel = monitor["name"].startswith(("eDP-", "LVDS-", "DSI-"))
+            if monitor["dpmsStatus"] and (backlight is None or not is_panel):
+                dpms("disable", monitor["name"])
+        return
+
+    if backlight is not None:
+        if full_brightness:
+            set_brightness("100%")
+        elif saved.exists():
+            set_brightness(saved.read_text())
+        elif backlight == 0:
+            set_brightness("100%")
+    for monitor in monitors:
+        if not monitor["dpmsStatus"]:
+            dpms("enable", monitor["name"])
+    saved.unlink(missing_ok=True)
+    idle_blank.unlink(missing_ok=True)
+    if full_brightness:
+        # Hyprsunset's software dimmer is optional.
+        subprocess.run(["hyprctl", "hyprsunset", "gamma", "100"], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=4, check=False)
+
+
+def main():
+    actions = ("dim", "restore", "blank", "resume", "wake", "toggle")
+    if len(sys.argv) != 2 or sys.argv[1] not in actions:
+        print(f"Usage: display-power {'|'.join(actions)}", file=sys.stderr)
+        return 2
+
+    state = Path(os.environ["XDG_RUNTIME_DIR"]) / "hypr" / os.environ["HYPRLAND_INSTANCE_SIGNATURE"] / "display-power"
+    try:
+        state.mkdir(exist_ok=True, mode=0o700)
+        with (state / "lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            change_display_power(sys.argv[1], state)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        print(f"display-power: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
