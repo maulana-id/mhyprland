@@ -187,7 +187,7 @@ theme-switch option inactive_opacity 85
 | Hyprlock or Hyprtoolkit palette | New launches read the generated config; restart an already-open app |
 | Waybar layout or position | Waybar restarts with the selected preset |
 | Wallpaper or slideshow | Hyprpaper restarts with the generated wallpaper config |
-| Cava or weather settings | The running Waybar module is signaled to refresh |
+| Cava or weather settings | The running Waybar module refreshes. Waybar restarts if Cava's slot needs to be restored. |
 | GTK or Eclipse theme | GTK updates new windows; Eclipse may need to restart |
 | SDDM theme files | Applied at the next greeter start; use the Login page to install the updated greeter theme |
 

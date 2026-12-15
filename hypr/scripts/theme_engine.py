@@ -772,9 +772,6 @@ def apply_waybar(layout: str | None = None, position: str | None = None) -> dict
         config.update(json.loads(shared.read_text(encoding="utf-8")))
     config.update(json.loads(_waybar_preset_path(layout).read_text(encoding="utf-8")))
     config["position"] = position
-    if not state.get("cava_enabled", True):
-        for key in ("modules-left", "modules-center", "modules-right"):
-            config[key] = [m for m in config.get(key, []) if m != "custom/cava"]
     if position in {"left", "right"}:
         config["width"] = 72
         # Vertical bars need icon-first formats or text spills out of the pill.
@@ -1080,12 +1077,45 @@ def _signal_cava_waybar() -> None:
     """Send SIGUSR1 to any running cava-waybar process to trigger a restart."""
     try:
         subprocess.run(
-            ["pkill", "-USR1", "-f", "cava-waybar"],
+            ["pkill", "-USR1", "-f", r"^([^ ]*/)?python3(\.[0-9]+)? +.*/cava-waybar$"],
             capture_output=True,
             timeout=5,
         )
     except (OSError, subprocess.TimeoutExpired):
         pass
+
+
+def refresh_visualizer(state: dict | None = None) -> str:
+    """Refresh CAVA and repair the slot in configs generated while it was off."""
+    if state is None:
+        state = load_state()
+    _write_cava_state_json(state)
+
+    config_path = WAYBAR / "config.jsonc"
+    if not config_path.exists():
+        return "Apply a Waybar layout to use the visualizer"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    if config.get("position") in {"left", "right"}:
+        return "Visualizer is available on top and bottom bars"
+    sections = ("modules-left", "modules-center", "modules-right")
+    module = "custom/cava"
+    if any(module in config.get(section, []) for section in sections):
+        _signal_cava_waybar()
+        return "Visualizer on" if state.get("cava_enabled", True) else "Visualizer off"
+    if not state.get("cava_enabled", True):
+        return "Visualizer off"
+
+    layout = state.get("waybar_layout", "default")
+    preset = json.loads(_waybar_preset_path(layout).read_text(encoding="utf-8"))
+    for section in sections:
+        modules = preset.get(section, [])
+        if module in modules:
+            config.setdefault(section, []).insert(modules.index(module), module)
+            write_if_changed(config_path, json.dumps(config, indent=2) + "\n")
+            if run(["pgrep", "-x", "waybar"]).returncode == 0 and not restart_waybar():
+                return "Visualizer restored to the layout, but Waybar did not restart"
+            return "Visualizer on"
+    return f"The {layout} Waybar layout has no visualizer slot"
 
 
 WEATHER_CONFIG_PATH = WAYBAR / "weather.local.json"
@@ -1217,7 +1247,9 @@ def set_option(key: str, value) -> dict:
         and run(["pgrep", "-x", "waybar"]).returncode == 0
     )
     save_state(state)
-    if is_cava:
+    if key == "cava_enabled":
+        refresh_visualizer(state)
+    elif is_cava:
         # Write cava-state.json and signal the running visualizer
         _write_cava_state_json(state)
         _signal_cava_waybar()

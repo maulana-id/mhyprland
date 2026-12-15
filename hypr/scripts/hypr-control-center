@@ -894,6 +894,19 @@ class ControlCenter(Gtk.Application):
             "stereo/centered directions, color group splits, and responsiveness.",
         ), False, False, 0)
 
+        enabled_row = hbox(12)
+        enabled_row.get_style_context().add_class("card")
+        enabled_text = vbox(1)
+        enabled_text.pack_start(lbl("Visualizer on", "setting-title"), False, False, 0)
+        enabled_text.pack_start(lbl("Show the spectrum on top or bottom bars using the Default, Compact, or Focus layout.", "muted", wrap=True), False, False, 0)
+        enabled_row.pack_start(enabled_text, True, True, 0)
+        enabled_sw = Gtk.Switch()
+        enabled_sw.set_valign(Gtk.Align.CENTER)
+        enabled_sw.connect("state-set", self.on_switch, "cava_enabled")
+        enabled_row.pack_end(enabled_sw, False, False, 0)
+        self.switches["cava_enabled"] = enabled_sw
+        content.pack_start(enabled_row, False, False, 0)
+
         # 1. Live Preview Card
         prev_card = vbox(8)
         prev_card.get_style_context().add_class("card")
@@ -1041,19 +1054,6 @@ class ControlCenter(Gtk.Application):
         channels_row.pack_end(channels_combo, False, False, 0)
         self.cava_combos["cava_channels"] = channels_combo
         layout_card.pack_start(channels_row, False, False, 0)
-
-        enabled_row = hbox(12)
-        enabled_row.set_margin_top(4)
-        enabled_text = vbox(1)
-        enabled_text.pack_start(lbl("Visualizer on", "setting-title"), False, False, 0)
-        enabled_text.pack_start(lbl("Disable the spectrum entirely without removing the module slot from the bar.", "muted", wrap=True), False, False, 0)
-        enabled_row.pack_start(enabled_text, True, True, 0)
-        enabled_sw = Gtk.Switch()
-        enabled_sw.set_valign(Gtk.Align.CENTER)
-        enabled_sw.connect("state-set", self.on_switch, "cava_enabled")
-        enabled_row.pack_end(enabled_sw, False, False, 0)
-        self.switches["cava_enabled"] = enabled_sw
-        layout_card.pack_start(enabled_row, False, False, 0)
 
         mirror_row = hbox(12)
         mirror_row.set_margin_top(4)
@@ -1229,9 +1229,11 @@ class ControlCenter(Gtk.Application):
     def restart_visualizer(self) -> None:
         self.set_status("Restarting visualizer…", timeout=0)
         self.pump()
-        engine._signal_cava_waybar()
-        self.update_cava_preview()
-        self.set_status("Visualizer reloaded")
+        try:
+            self.set_status(engine.refresh_visualizer())
+            self.update_cava_preview()
+        except Exception as exc:
+            self.show_error(str(exc))
 
     def update_cava_preview(self) -> None:
         if self.cava_preview_lbl is None:

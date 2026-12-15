@@ -335,6 +335,12 @@ def main() -> int:
                 _current_proc.terminate()
             except OSError:
                 pass
+            try:
+                _current_proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                _current_proc.kill()
+                _current_proc.wait()
+            _current_proc = None
 
         if not _restart_requested:
             time.sleep(1)
