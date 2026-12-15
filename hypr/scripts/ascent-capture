@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Capture screenshots or manage one region recording per desktop session."""
+
+import argparse
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+UNIT = "ascent-screen-recording.service"
+
+
+def run(*args, **kwargs):
+    return subprocess.run(args, check=True, **kwargs)
+
+
+def output(*args):
+    return run(*args, capture_output=True, text=True, timeout=5).stdout.strip()
+
+
+def notify(title, detail=""):
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "Ascent Capture", title, detail], check=False)
+
+
+def recording():
+    return subprocess.run(
+        ["systemctl", "--user", "is-active", "--quiet", UNIT], timeout=3,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ).returncode == 0
+
+
+def media_directory(kind, folder):
+    base = output("xdg-user-dir", kind) if shutil.which("xdg-user-dir") else ""
+    target = (Path(base) if base and Path(base) != Path.home() else Path.home() / kind.title()) / folder
+    target.mkdir(parents=True, exist_ok=True)
+    return target
+
+
+def region():
+    result = subprocess.run(["slurp", "-d"], capture_output=True, text=True)
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def screenshot(mode, focused_window=None):
+    if mode in {"edit", "copy"}:
+        geometry = region()
+        if not geometry:
+            return
+        args = ["-g", geometry]
+    elif mode == "window":
+        window = focused_window if focused_window is not None else json.loads(
+            output("hyprctl", "-j", "activewindow")
+        )
+        if not window.get("address"):
+            raise RuntimeError("Focus a window first.")
+        x, y = window["at"]
+        width, height = window["size"]
+        args = ["-g", f"{x},{y} {width}x{height}"]
+    else:
+        monitors = json.loads(output("hyprctl", "-j", "monitors"))
+        focused = next((monitor["name"] for monitor in monitors if monitor["focused"]), None)
+        if focused is None:
+            raise RuntimeError("No focused monitor found.")
+        args = ["-o", focused]
+    if mode in {"edit", "copy"}:
+        image = run("grim", *args, "-", stdout=subprocess.PIPE).stdout
+        if mode == "edit":
+            run("swappy", "-f", "-", input=image)
+        else:
+            run("wl-copy", "--type", "image/png", input=image)
+            notify("Screenshot copied")
+        return
+    path = media_directory("PICTURES", "Screenshots") / f"Ascent-{datetime.now():%Y%m%d-%H%M%S-%f}.png"
+    run("grim", *args, str(path))
+    with path.open("rb") as image:
+        run("wl-copy", "--type", "image/png", stdin=image)
+    notify("Screenshot saved and copied", str(path))
+
+
+def start_recording():
+    if recording():
+        raise RuntimeError("A recording is already running. Click REC in Waybar to stop it.")
+    recorder = shutil.which("wf-recorder")
+    if recorder is None:
+        raise RuntimeError("Install wf-recorder to record the screen.")
+    geometry = region()
+    if not geometry:
+        return
+    path = media_directory("VIDEOS", "Recordings") / f"Ascent-{datetime.now():%Y%m%d-%H%M%S-%f}.mp4"
+    run(
+        "systemd-run", "--user", "--collect", f"--unit={UNIT}",
+        "--property=Type=exec", "--property=KillSignal=SIGINT", "--property=TimeoutStopSec=15",
+        "--property=PartOf=graphical-session.target", "--quiet",
+        f"--setenv=WAYLAND_DISPLAY={os.environ['WAYLAND_DISPLAY']}",
+        f"--setenv=XDG_RUNTIME_DIR={os.environ['XDG_RUNTIME_DIR']}",
+        "--", recorder, "-g", geometry, "-f", str(path), timeout=6,
+    )
+    time.sleep(0.4)
+    if not recording():
+        raise RuntimeError(f"Recorder exited. See journalctl --user -u {UNIT} -b.")
+
+
+def stop_recording():
+    if recording():
+        run("systemctl", "--user", "stop", UNIT, timeout=20)
+        notify("Recording stopped", str(media_directory("VIDEOS", "Recordings")))
+
+
+def menu():
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import GLib, Gtk
+
+    GLib.set_prgname("ascent-capture")
+
+    actions = [
+        ("edit", "Annotate a region", "swappy"),
+        ("copy", "Copy a region", "wl-copy"),
+        ("window", "Save and copy the focused window", "wl-copy"),
+        ("screen", "Save and copy the focused monitor", "wl-copy"),
+        ("stop", "Stop recording", "systemctl") if recording() else
+        ("record", "Record a region without audio", "wf-recorder"),
+    ]
+    dialog = Gtk.Dialog(title="Ascent Capture")
+    dialog.set_resizable(False)
+    dialog.set_position(Gtk.WindowPosition.CENTER)
+    dialog.set_default_size(360, -1)
+    dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+    content = dialog.get_content_area()
+    content.set_border_width(14)
+    content.set_spacing(8)
+    for index, (_, label, dependency) in enumerate(actions, 1):
+        available = bool(shutil.which(dependency))
+        button = Gtk.Button(label=label if available else f"{label} ({dependency} required)")
+        button.set_sensitive(available)
+        button.connect("clicked", lambda _button, choice=index: dialog.response(choice))
+        content.pack_start(button, False, False, 0)
+    dialog.show_all()
+    response = dialog.run()
+    dialog.destroy()
+    while Gtk.events_pending():
+        Gtk.main_iteration_do(False)
+    if response > 0:
+        time.sleep(0.2)
+        return actions[response - 1][0]
+    return None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", nargs="?", default="menu",
+                        choices=("menu", "edit", "copy", "window", "screen", "record", "stop", "status"))
+    action = parser.parse_args().action
+    try:
+        if action == "status":
+            active = recording()
+            print(json.dumps({"text": "● REC" if active else "",
+                              "tooltip": "Recording a region · Click to stop" if active else "",
+                              "class": "recording" if active else "idle"}))
+            return 0
+        focused_window = None
+        if action == "menu":
+            focused_window = json.loads(output("hyprctl", "-j", "activewindow"))
+            action = menu()
+        if action == "record":
+            start_recording()
+        elif action == "stop":
+            stop_recording()
+        elif action:
+            screenshot(action, focused_window)
+    except (OSError, KeyError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+        detail = getattr(exc, "stderr", None) or str(exc)
+        print(detail, file=sys.stderr)
+        if action != "status":
+            notify("Capture failed", detail)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

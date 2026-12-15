@@ -17,6 +17,7 @@
     "custom/cava"
   ],
   "modules-right": [
+    "custom/recording",
     "custom/resources",
     "custom/notifications",
     "clock",

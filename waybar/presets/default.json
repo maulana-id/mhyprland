@@ -23,6 +23,7 @@
     "custom/cava"
   ],
   "modules-right": [
+    "custom/recording",
     "custom/hyprsunset",
     "backlight",
     "pulseaudio",

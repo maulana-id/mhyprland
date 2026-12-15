@@ -237,7 +237,7 @@ hypr-control-center --tab apps
 | `SUPER + Shift + 1`–`0` | Move window to workspace |
 | `SUPER + Arrow keys` | Move window focus |
 | `SUPER + S` | Toggle the scratchpad workspace |
-| `SUPER + Shift + S` | Move a window to the scratchpad |
+| `SUPER + Ctrl + S` | Move a window to the scratchpad |
 | Laptop power button (`XF86PowerOff`) | Open power confirmation in Hyprland |
 | `SUPER + Shift + T` | Open Desktop look & feel controls |
 | `Left-click + drag PiP` | Move a browser Picture-in-Picture window |
@@ -246,11 +246,23 @@ hypr-control-center --tab apps
 | `SUPER + Alt + B` | Open Waybar layout controls |
 | `SUPER + Shift + E` | Open emoji picker |
 | `SUPER + Shift + P` | Pick a colour |
+| `SUPER + K` | Find active shortcuts and review possible conflicts |
+| `SUPER + Ctrl + C` | Open the Capture menu |
 | `SUPER + Shift + S` | Screenshot a region to the clipboard |
 | `Print` | Screenshot a region |
 | `SUPER + Print` | Screenshot a region to the clipboard |
 | `SUPER + Shift + N` | Pause notifications |
 | `SUPER + Shift + R` | Reload Hyprland and show a notification |
+
+## Capture and System Check
+
+Open **Capture** with `SUPER + Ctrl + C` or from the Waybar desktop controls menu. Annotate a region with Swappy, copy a region to the clipboard, or save and copy the focused window or monitor. Saved images go to `Pictures/Screenshots` in your configured user folders.
+
+Choose **Record a region without audio** to make an MP4 in `Videos/Recordings`. Click **● REC** in Waybar or choose **Stop recording** from Capture to finish the file. On Debian, install `wf-recorder` for recording and `swappy` for annotation.
+
+**System Check** in Control Center or the Waybar desktop controls menu reports Hyprland configuration errors, duplicate bindings, the status of idle and audio services, portal availability, the visualizer slot, and capture dependencies. **Copy report** copies the results for troubleshooting. Portal service status does not verify that a specific app can share its screen.
+
+The **Keybinds** page reads live Hyprland bindings. Search by action, chord, submap, or `conflict`. Use **Refresh** after changing shortcuts while the page is open.
 
 ## Battery alerts
 

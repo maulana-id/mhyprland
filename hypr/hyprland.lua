@@ -349,8 +349,8 @@ local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 local hyprScripts = "$HOME/.config/hypr/scripts"
 
 -- Example binds, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more
-hl.bind(mainMod .. " + return", hl.dsp.exec_cmd(terminal))
-local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
+hl.bind(mainMod .. " + return", hl.dsp.exec_cmd(terminal), { description = "Open terminal" })
+local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close(), { description = "Close window" })
 -- closeWindowBind:set_enabled(false)
 hl.bind(
 	mainMod .. " + SHIFT + delete",
@@ -361,10 +361,10 @@ hl.bind(
 	hl.dsp.exec_cmd("$HOME/.config/waybar/scripts/power-menu"),
 	{ description = "Confirm hardware power action" }
 )
-hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
+hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager), { description = "Open Dolphin file manager" })
 hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd(hyprScripts .. "/emoji-picker"), { description = "Emoji picker" })
-hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating window" })
+hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu), { description = "Open Ascent application launcher" })
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
 
@@ -390,10 +390,14 @@ hl.bind(
 	hl.dsp.exec_cmd(hyprScripts .. "/hypr-control-center --tab bar"),
 	{ description = "Waybar layouts" }
 )
+hl.bind(mainMod .. " + K", hl.dsp.exec_cmd(hyprScripts .. "/hypr-control-center --tab keys"),
+	{ description = "Find shortcuts" })
+hl.bind(mainMod .. " + CTRL + C", hl.dsp.exec_cmd(hyprScripts .. "/ascent-capture menu"),
+	{ description = "Open screenshot and recording menu" })
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"), { description = "Pick colour to clipboard" })
 hl.bind(
 	mainMod .. " + SHIFT + S",
-	hl.dsp.exec_cmd('grim -g "$(slurp -d)" - | wl-copy'),
+	hl.dsp.exec_cmd(hyprScripts .. "/ascent-capture copy"),
 	{ description = "Screenshot region to clipboard" }
 )
 hl.bind(
@@ -427,13 +431,15 @@ hl.bind(mainMod .. " + down", hl.dsp.focus({ direction = "down" }))
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
 for i = 1, 10 do
 	local key = i % 10 -- 10 maps to key 0
-	hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
-	hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+	hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }), { description = "Focus workspace " .. i })
+	hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }),
+		{ description = "Move window to workspace " .. i })
 end
 
 -- Example special workspace (scratchpad)
-hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("magic"))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("magic"), { description = "Toggle scratchpad" })
+hl.bind(mainMod .. " + CTRL + S", hl.dsp.window.move({ workspace = "special:magic" }),
+	{ description = "Move window to scratchpad" })
 
 -- Scroll through existing workspaces with mainMod + scroll
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
@@ -523,9 +529,10 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
-hl.bind("Print", hl.dsp.exec_cmd('grim -g "$(slurp)" - | swappy -f -'))
-hl.bind("SUPER + Print", hl.dsp.exec_cmd('grim -g "$(slurp -d)" - | wl-copy'))
-hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("cliphist list | hyprlauncher --dmenu | cliphist decode | wl-copy"))
+hl.bind("Print", hl.dsp.exec_cmd(hyprScripts .. "/ascent-capture edit"), { description = "Annotate screenshot region" })
+hl.bind("SUPER + Print", hl.dsp.exec_cmd(hyprScripts .. "/ascent-capture copy"), { description = "Copy screenshot region" })
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("cliphist list | hyprlauncher --dmenu | cliphist decode | wl-copy"),
+	{ description = "Open clipboard history" })
 
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----
@@ -623,6 +630,13 @@ hl.window_rule({
 })
 
 -- Desktop control centre and system dialogs
+hl.window_rule({
+	name = "float-ascent-capture",
+	match = { class = "^ascent-capture$", title = "^Ascent Capture$" },
+	float = true,
+	center = true,
+})
+
 hl.window_rule({
 	name = "float-control-centre",
 	match = { class = "^(hypr-control-center|land\\.hypr\\.ControlCenter)$" },

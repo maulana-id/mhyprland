@@ -221,7 +221,8 @@
       "waybar_restart": "$HOME/.config/waybar/scripts/restart-waybar",
       "notifications": "dunstctl set-paused toggle",
       "updates": "$HOME/.config/waybar/scripts/open-updates",
-      "screenshot": "sh -c 'grim -g \"$(slurp -d)\" - | wl-copy'",
+      "screenshot": "$HOME/.config/hypr/scripts/ascent-capture menu",
+      "system_check": "$HOME/.config/hypr/scripts/hypr-control-center --tab system",
       "pick_color": "hyprpicker -a",
       "lock": "sh -c 'pidof hyprlock || hyprlock'",
       "power": "$HOME/.config/waybar/scripts/power-menu"
@@ -251,6 +252,15 @@
     "return-type": "json",
     "format": "\udb80\udf5b {}",
     "on-click": "kitty -e btop"
+  },
+  "custom/recording": {
+    "exec": "$HOME/.config/hypr/scripts/ascent-capture status",
+    "interval": 2,
+    "return-type": "json",
+    "format": "{}",
+    "hide-empty-text": true,
+    "on-click": "$HOME/.config/hypr/scripts/ascent-capture stop",
+    "exec-on-event": false
   },
   "custom/cava": {
     "exec": "$HOME/.config/waybar/scripts/cava-waybar",
@@ -283,6 +293,7 @@
   ],
   "modules-center": [],
   "modules-right": [
+    "custom/recording",
     "custom/hyprsunset",
     "backlight",
     "pulseaudio",

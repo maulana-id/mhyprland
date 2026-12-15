@@ -18,6 +18,7 @@
     "custom/cava"
   ],
   "modules-right": [
+    "custom/recording",
     "pulseaudio",
     "network",
     "custom/notifications",
