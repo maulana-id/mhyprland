@@ -211,6 +211,23 @@ waybar-mode --layout compact --position top
 waybar-mode --layout minimal --position bottom
 ```
 
+Auto-hide is in **Control Center → Waybar → Auto-hide**, or:
+
+```bash
+theme-switch option bar_autohide on
+theme-switch option bar_autohide off
+```
+
+With it enabled, Waybar starts hidden and the `waybar/scripts/waybar-autohide`
+daemon reveals it when the pointer reaches the bar edge. The visible bar is
+non-exclusive, so it overlays windows instead of resizing them; moving the pointer
+away hides it again. The daemon is per Hyprland session and ignores stale Waybar
+zombie processes.
+
+Waybar 0.12 only exposes visibility through its internal `SIGUSR1` opacity toggle,
+which bypasses Hyprland's layer animations. The show/hide is therefore instant; a
+slide/fade animation would need a patched Waybar.
+
 ### Control Center
 
 ```bash

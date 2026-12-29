@@ -1,7 +1,7 @@
 {
   "custom/launcher": {
     "format": "\uf306",
-    "tooltip-format": "Applications\nClick to browse and search apps · Right: terminal",
+    "tooltip-format": "Applications\nClick to browse and search apps \u00b7 Right: terminal",
     "on-click": "$HOME/.config/hypr/scripts/ascent-app-launcher",
     "on-click-right": "kitty"
   },
@@ -273,7 +273,7 @@
   },
   "layer": "top",
   "position": "top",
-  "exclusive": true,
+  "exclusive": false,
   "gtk-layer-shell": true,
   "reload_style_on_change": true,
   "width": 620,
@@ -306,5 +306,6 @@
     "battery",
     "custom/battery-alert",
     "custom/power"
-  ]
+  ],
+  "start_hidden": true
 }

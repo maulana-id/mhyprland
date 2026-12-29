@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Auto-hide Waybar at the screen edge.
+
+Waybar 0.12 exposes visibility through SIGUSR1: toggling it flips between the
+configured bar mode and its invisible/passthrough mode. This daemon polls the
+cursor through Hyprland's IPC and toggles the bar when the pointer reaches the
+bar edge or leaves the bar region. It only acts when Waybar's generated config
+has start_hidden=true (bar_autohide enabled in the Control Center).
+
+The daemon is per-Hyprland-session. A lock keyed by the instance signature
+prevents duplicates; stale daemons exit when their Hyprland socket disappears.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import hashlib
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CONFIG = Path(__file__).resolve().parents[1] / "config.jsonc"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+REAL = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+ENV = os.environ.copy()
+
+POLL = 0.08
+HIDE_DELAY = 0.9
+EDGE_TRIGGER = 4
+BAR_MARGIN = 8
+STATE_SAVE = RUNTIME / f"waybar-autohide-{hashlib.sha1(REAL.encode()).hexdigest()[:12]}.json"
+LOCK_PATH = STATE_SAVE.with_suffix(".lock")
+RUNNING = True
+
+
+def log(message: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {message}", file=sys.stderr, flush=True)
+
+
+def stop(_signum=None, _frame=None) -> None:
+    global RUNNING
+    RUNNING = False
+
+
+def run_hyprctl(*args: str, timeout: float = 0.5) -> str | None:
+    try:
+        result = subprocess.run(
+            ["hyprctl", *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=ENV,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip()
+
+
+def pid_is_alive(pid: int) -> bool:
+    """Ignore zombies: restart_waybar can leave a defunct process briefly."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+        state = stat.rsplit(") ", 1)[1].split()[0]
+        return state != "Z"
+    except (OSError, IndexError):
+        return False
+
+
+def get_pids() -> list[int]:
+    try:
+        result = subprocess.run(
+            ["pgrep", "-x", "waybar"], capture_output=True, text=True, timeout=2
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    return [
+        pid for pid in (int(line) for line in result.stdout.split() if line.isdigit())
+        if pid_is_alive(pid)
+    ]
+
+
+def get_cursor() -> tuple[int, int] | None:
+    value = run_hyprctl("cursorpos")
+    if not value or "," not in value:
+        return None
+    try:
+        x, y = value.split(",", 1)
+        return int(x), int(y)
+    except ValueError:
+        return None
+
+
+def get_monitors() -> list[dict]:
+    value = run_hyprctl("monitors", "-j", timeout=1)
+    if not value:
+        return []
+    try:
+        data = json.loads(value)
+    except json.JSONDecodeError:
+        return []
+    monitors = []
+    for monitor in data:
+        try:
+            monitors.append({
+                "x": int(monitor["x"]),
+                "y": int(monitor["y"]),
+                "w": int(monitor["width"]),
+                "h": int(monitor["height"]),
+            })
+        except (KeyError, TypeError, ValueError):
+            continue
+    return monitors
+
+
+def load_config(mtime: float) -> tuple[dict, float]:
+    try:
+        current = CONFIG.stat().st_mtime
+        if current == mtime:
+            return {}, mtime
+        return json.loads(CONFIG.read_text(encoding="utf-8")), current
+    except (OSError, json.JSONDecodeError):
+        return {}, mtime
+
+
+def bar_geometry(cfg: dict) -> tuple[str, int, int]:
+    position = str(cfg.get("position", "top"))
+    height = max(26, min(70, int(cfg.get("height", 38) or 38)))
+    width = max(40, min(140, int(cfg.get("width", 620) or 620)))
+    return position, height, width
+
+
+def edge_triggered(x: int, y: int, monitors: list[dict], cfg: dict) -> bool:
+    position, height, width = bar_geometry(cfg)
+    for m in monitors:
+        if position == "top":
+            if m["x"] <= x <= m["x"] + m["w"] and y <= m["y"] + EDGE_TRIGGER:
+                return True
+        elif position == "bottom":
+            if m["x"] <= x <= m["x"] + m["w"] and y >= m["y"] + m["h"] - EDGE_TRIGGER:
+                return True
+        elif position == "left":
+            if m["y"] <= y <= m["y"] + m["h"] and x <= m["x"] + EDGE_TRIGGER:
+                return True
+        elif position == "right":
+            if m["y"] <= y <= m["y"] + m["h"] and x >= m["x"] + m["w"] - EDGE_TRIGGER:
+                return True
+    return False
+
+
+def inside_bar(x: int, y: int, monitors: list[dict], cfg: dict) -> bool:
+    position, height, width = bar_geometry(cfg)
+    for m in monitors:
+        if position == "top":
+            if m["x"] <= x <= m["x"] + m["w"] and m["y"] - EDGE_TRIGGER <= y <= m["y"] + height + BAR_MARGIN:
+                return True
+        elif position == "bottom":
+            if m["x"] <= x <= m["x"] + m["w"] and m["y"] + m["h"] - height - BAR_MARGIN <= y <= m["y"] + m["h"] + EDGE_TRIGGER:
+                return True
+        elif position == "left":
+            if m["y"] <= y <= m["y"] + m["h"] and m["x"] - EDGE_TRIGGER <= x <= m["x"] + width + BAR_MARGIN:
+                return True
+        elif position == "right":
+            if m["y"] <= y <= m["y"] + m["h"] and m["x"] + m["w"] - width - BAR_MARGIN <= x <= m["x"] + m["w"] + EDGE_TRIGGER:
+                return True
+    return False
+
+
+def toggle(pids: list[int]) -> None:
+    for pid in pids:
+        try:
+            os.kill(pid, signal.SIGUSR1)
+        except ProcessLookupError:
+            pass
+
+
+def read_saved() -> dict:
+    try:
+        return json.loads(STATE_SAVE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_state(pids: list[int], visible: bool) -> None:
+    try:
+        STATE_SAVE.write_text(
+            json.dumps({"pid": pids[0] if pids else None, "visible": visible}) + "\n",
+            encoding="utf-8",
+        )
+    except OSError:
+        pass
+
+
+def main() -> int:
+    if not REAL:
+        return 1
+    RUNTIME.mkdir(parents=True, exist_ok=True)
+    lock = open(LOCK_PATH, "w", encoding="utf-8")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return 0
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+
+    saved = read_saved()
+    last_pids: list[int] = []
+    visible = False
+    outside_since: float | None = None
+    ready_at = 0.0
+    cfg: dict = {}
+    cfg_mtime = 0.0
+    monitors: list[dict] = []
+    monitors_at = 0.0
+    failures = 0
+
+    while RUNNING:
+        pids = get_pids()
+        if not pids:
+            last_pids = []
+            visible = False
+            outside_since = None
+            time.sleep(0.2)
+            continue
+
+        now = time.monotonic()
+        new_cfg, cfg_mtime = load_config(cfg_mtime)
+        if new_cfg:
+            cfg = new_cfg
+        if now - monitors_at > 2.0:
+            new_monitors = get_monitors()
+            if new_monitors:
+                monitors = new_monitors
+            monitors_at = now
+
+        start_hidden = bool(cfg.get("start_hidden", False))
+        if pids != last_pids:
+            # A new Waybar process starts in the state requested by start_hidden.
+            if saved.get("pid") == pids[0] and isinstance(saved.get("visible"), bool):
+                visible = saved["visible"]
+            else:
+                visible = not start_hidden
+            last_pids = pids
+            outside_since = None
+            ready_at = now + 1.5
+            save_state(pids, visible)
+            log(f"bar {pids[0]} start_hidden={start_hidden} visible={visible}")
+
+        if start_hidden and now < ready_at:
+            # Do not race Waybar's startup: SIGUSR1 before its signal handler
+            # is installed terminates the process (it has not handled it yet).
+            time.sleep(POLL)
+            continue
+
+        if not start_hidden:
+            # Auto-hide is off; make sure a bar left hidden by an earlier mode is shown.
+            if not visible:
+                toggle(pids)
+                visible = True
+                save_state(pids, visible)
+                log("auto-hide off; showing bar")
+            time.sleep(0.25)
+            continue
+
+        cursor = get_cursor()
+        if cursor is None:
+            failures += 1
+            if failures > 50:
+                log("Hyprland cursor IPC unavailable; exiting stale daemon")
+                break
+            time.sleep(POLL)
+            continue
+        failures = 0
+        x, y = cursor
+        trigger = edge_triggered(x, y, monitors, cfg)
+        inside = inside_bar(x, y, monitors, cfg)
+
+        if not visible:
+            if trigger:
+                toggle(pids)
+                visible = True
+                outside_since = None
+                save_state(pids, visible)
+                log(f"show at {x},{y}")
+        elif inside:
+            outside_since = None
+        else:
+            if outside_since is None:
+                outside_since = now
+            elif now - outside_since >= HIDE_DELAY:
+                toggle(pids)
+                visible = False
+                outside_since = None
+                save_state(pids, visible)
+                log(f"hide at {x},{y}")
+
+        time.sleep(POLL)
+
+    save_state(last_pids, visible)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

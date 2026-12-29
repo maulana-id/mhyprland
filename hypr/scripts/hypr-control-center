@@ -804,6 +804,30 @@ class ControlCenter(Gtk.Application):
         pos_card.pack_start(pos_row, False, False, 0)
         content.pack_start(pos_card, False, False, 0)
 
+        autohide = vbox(8)
+        autohide.get_style_context().add_class("card")
+        autohide.set_margin_top(2)
+        top_h = hbox(8)
+        top_h.pack_start(lbl("Auto-hide", "theme-name"), True, True, 0)
+        top_h.pack_end(lbl("Hover edge", "pill"), False, False, 0)
+        autohide.pack_start(top_h, False, False, 0)
+        autohide.pack_start(lbl(
+            "Hide Waybar until the pointer reaches the bar edge. The bar opens "
+            "over windows instead of reserving the top strip. Hover the edge "
+            "or move away to hide again.",
+            "muted", wrap=True,
+        ), False, False, 0)
+        hide_row = hbox(12)
+        hide_row.set_margin_top(4)
+        hide_row.pack_start(lbl("Hide bar until hover", "setting-title"), True, True, 0)
+        hide_sw = Gtk.Switch()
+        hide_sw.set_valign(Gtk.Align.CENTER)
+        hide_sw.connect("state-set", self.on_switch, "bar_autohide")
+        hide_row.pack_end(hide_sw, False, False, 0)
+        self.switches["bar_autohide"] = hide_sw
+        autohide.pack_start(hide_row, False, False, 0)
+        content.pack_start(autohide, False, False, 0)
+
         # ---- Music visualizer card (quick link to Visualizer page) --------
         vis_card = vbox(6)
         vis_card.get_style_context().add_class("card")

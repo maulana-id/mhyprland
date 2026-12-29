@@ -48,6 +48,7 @@ DEFAULT_STATE = {
     "fit_mode": "cover",
     "waybar_layout": "default",
     "bar_position": "top",
+    "bar_autohide": True,
     "blur": True,
     "animations": True,
     "shadow": True,
@@ -561,7 +562,13 @@ def reload_hyprland() -> None:
 
 def reload_waybar_style() -> None:
     if run(["pgrep", "-x", "waybar"]).returncode == 0:
-        run(["pkill", "-USR2", "-x", "waybar"])
+        # SIGUSR2 reloads Waybar; with start_hidden that would silently hide
+        # the bar while the auto-hide daemon still believes it is visible.
+        # Restart instead so the daemon can resynchronise from the new PID.
+        if load_state().get("bar_autohide", False):
+            restart_waybar()
+        else:
+            run(["pkill", "-USR2", "-x", "waybar"])
 
 
 def reload_kitty() -> None:
@@ -757,6 +764,12 @@ def _apply_waybar_appearance_config(config: dict, state: dict) -> dict:
     if config.get("position") in {"left", "right"}:
         config["width"] = max(40, min(140, int(state.get("bar_width", 72))))
     config["spacing"] = max(0, min(16, int(state.get("bar_spacing", 4))))
+    # Auto-hide: Waybar starts invisible and a small daemon toggles the bar
+    # with SIGUSR1 when the pointer reaches the bar edge. Non-exclusive so
+    # showing the bar does not resize every window under it.
+    auto_hide = bool(state.get("bar_autohide", False))
+    config["start_hidden"] = auto_hide
+    config["exclusive"] = not auto_hide
     return config
 
 
@@ -858,7 +871,7 @@ _CAVA_STRING_OPTIONS: dict[str, set[str]] = {
     "cava_grad_to": _COLOR_CHOICES,
 }
 
-BOOL_OPTION_KEYS = {"blur", "animations", "shadow", *_CAVA_BOOL_KEYS}
+BOOL_OPTION_KEYS = {"blur", "animations", "shadow", "bar_autohide", *_CAVA_BOOL_KEYS}
 INT_OPTION_RANGES: dict[str, tuple[int, int]] = {
     "rounding": (0, 24),
     "gaps_in": (0, 16),
@@ -880,7 +893,8 @@ INT_OPTION_RANGES: dict[str, tuple[int, int]] = {
 }
 WAYBAR_RESTART_OPTIONS = {
     "rounding", "shadow", "bar_opacity", "bar_height", "bar_spacing",
-    "bar_width", "bar_font_size", "bar_module_gap", "bar_module_padding", "bar_border_size",
+    "bar_width", "bar_font_size", "bar_module_gap", "bar_module_padding",
+    "bar_border_size", "bar_autohide",
 }
 DESKTOP_APPEARANCE_KEYS = (
     "blur", "animations", "shadow", "rounding", "gaps_in", "gaps_out",

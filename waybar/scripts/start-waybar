@@ -51,6 +51,15 @@ for old in "$RUNTIME"/waybar-*; do
     fi
 done
 
+# Start the cursor-driven auto-hide controller. It is harmless when
+# bar_autohide is off and is deduplicated by its own per-session lock.
+AUTOHIDE="$SCRIPT_DIR/waybar-autohide"
+if [[ -x "$AUTOHIDE" && -n "$REAL" ]]; then
+    AUTOHIDE_LOG="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-autohide.log"
+    setsid env HYPRLAND_INSTANCE_SIGNATURE="$REAL" "$AUTOHIDE" \
+        >>"$AUTOHIDE_LOG" 2>&1 < /dev/null &
+fi
+
 proxy_alive=0
 if [ -f "$DIR/proxy.pid" ] && [ -S "$DIR/.socket.sock" ] \
    && [ "$(cat "$DIR/real-sig" 2>/dev/null || true)" = "$REAL" ]; then
